@@ -1,0 +1,84 @@
+{# Shared profile "dossier" blocks for users and teams. #}
+{% macro head(name, eyebrow, place=None, score=None, badges=[], fields=[], website=None, id_attr=None) -%}
+  <header class="dossier">
+    <div class="dossier-id">
+      <img class="dossier-mask" src="{{ url_for('views.themes_beta', path='assets/mask-cut.png') }}" alt="" width="56" height="90">
+      <div class="eyebrow">{{ eyebrow }}</div>
+      <h1 class="display" {% if id_attr %}id="team-id" data-ctfd-team-id="{{ id_attr }}"{% endif %}>{{ name }}</h1>
+      {% if badges %}
+        <div class="pills">
+          {% for b in badges %}
+            {% if b.href %}<a class="pill" href="{{ b.href }}">{{ b.text }}</a>{% else %}<span class="pill {{ b.kind or '' }}">{{ b.text }}</span>{% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if fields %}
+        <dl class="kv">
+          {% for f in fields %}<div><dt>{{ f.name }}</dt><dd>{{ f.value }}</dd></div>{% endfor %}
+        </dl>
+      {% endif %}
+      {% if website and (website.startswith('http://') or website.startswith('https://')) %}
+        <a class="site" href="{{ website }}" target="_blank" rel="noopener noreferrer">{{ website }}</a>
+      {% endif %}
+    </div>
+    <div class="dossier-stats">
+      <div class="stat">
+        <span class="stat-k">Rank</span>
+        <span class="stat-v num {% if place and (place | string).startswith('1st') %}acid{% endif %}" id="team-place">{{ place if place else '--' }}</span>
+      </div>
+      <div class="stat">
+        <span class="stat-k">Points</span>
+        <span class="stat-v num" id="team-score">{{ score if score is not none else '--' }}</span>
+      </div>
+    </div>
+  </header>
+{%- endmacro %}
+
+{% macro chart(kind, id) -%}
+  <section class="trace-panel" data-chart data-kind="{{ kind }}" data-id="{{ id }}">
+    <h2 class="block-title">Score trace</h2>
+    <div class="trace-chart" aria-live="polite"><div class="skel" style="height:200px"></div></div>
+    <div class="trace-meta"></div>
+  </section>
+{%- endmacro %}
+
+{% macro awards_list(awards) -%}
+  {% if awards %}
+    <section>
+      <h2 class="block-title">Awards</h2>
+      <div class="awards">
+        {% for award in awards %}
+          <div class="award">
+            <strong>{{ award.name }}</strong>
+            {% if award.category %}<span class="dim">{{ award.category }}</span>{% endif %}
+            {% if award.description %}<span class="dim">{{ award.description }}</span>{% endif %}
+            <span class="num acid">{{ award.value }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{%- endmacro %}
+
+{% macro solves_table(solves) -%}
+  <section>
+    <h2 class="block-title">Jobs pulled</h2>
+    {% if solves %}
+      <table class="ledger">
+        <thead><tr><th>Job</th><th class="hide-sm">Category</th><th class="r">Value</th><th class="r">Time</th></tr></thead>
+        <tbody>
+          {% for solve in solves %}
+            <tr>
+              <td><a href="{{ url_for('challenges.listing') }}#c{{ solve.challenge.id }}">{{ solve.challenge.name }}</a></td>
+              <td class="hide-sm dim">{{ solve.challenge.category }}</td>
+              <td class="r num acid">{{ solve.challenge.value }}</td>
+              <td class="r num dim"><span data-time="{{ solve.date | isoformat }}"></span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="state"><h3>No jobs pulled yet</h3><p>Every vault is still shut.</p></div>
+    {% endif %}
+  </section>
+{%- endmacro %}

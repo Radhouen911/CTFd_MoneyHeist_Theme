@@ -1,0 +1,21 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Claude Code local files
+.claude/
+
+# Python / node leftovers
+__pycache__/
+*.pyc
+node_modules/
+
+# Logs, env, temp
+*.log
+.env
+*.tmp
+*.bak

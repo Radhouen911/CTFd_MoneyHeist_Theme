@@ -1,0 +1,4 @@
+{% extends "errors/_err.html" %}
+{% block code %}403{% endblock %}
+{% block kicker %}Access denied{% endblock %}
+{% block msg %}{{ error or "Your clearance does not reach this vault." }}{% endblock %}

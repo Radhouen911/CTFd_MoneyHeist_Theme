@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Jobs // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}challenges{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Open jobs</div>
+      <h1 class="display" style="margin-top:14px">The Jobs</h1>
+      <p>Pick a target, take what is yours.</p>
+    </div>
+  </div>
+
+  {% include "components/flash.html" %}
+  {% if not infos %}
+  <div class="toolbar" role="search">
+    <label class="find"><b aria-hidden="true">&gt;</b><span class="sr">Search jobs</span><input id="q" type="search" placeholder="search name, category, tag" autocomplete="off" spellcheck="false"></label>
+    <button class="chip" id="hide-solved" type="button" aria-pressed="false">Hide cracked</button>
+    <div class="seg" role="group" aria-label="View"><button type="button" data-view="vault" aria-pressed="true">Vault</button><button type="button" data-view="list" aria-pressed="false">List</button></div>
+    <button class="btn spin" id="spin" type="button">Pick a bolt</button>
+    <span class="count num" id="count" aria-live="polite"></span>
+  </div>
+  <nav class="districts" id="districts" aria-label="Floors"></nav>
+  <div class="stage view-list" id="stage">
+    <div class="wheel" id="wheel" tabindex="0" aria-label="Job wheel. Arrow keys rotate, Enter opens.">
+      <svg class="rim" id="rim" aria-hidden="true"></svg>
+      <div class="wheel-items" id="items"></div>
+      <i class="notch" aria-hidden="true"></i>
+    </div>
+    <div class="vault" id="vault" aria-label="Vault door. Each bolt is a job. Arrow keys move, Enter opens.">
+      <svg viewBox="0 0 600 600" role="group" aria-label="Vault door">
+        <g class="v-ring">
+          <circle cx="300" cy="300" r="297" fill="#17171f" stroke="#2b2b37" stroke-width="1.5"/>
+          <circle cx="300" cy="300" r="291" fill="none" stroke="#0a0a0f" stroke-width="1.5"/>
+          <circle cx="300" cy="300" r="289.5" fill="none" stroke="#24242f" stroke-width="0.75"/>
+          <circle cx="300" cy="300" r="241" fill="#06060a" stroke="#0a0a0f" stroke-width="1.5"/>
+          <circle cx="300" cy="300" r="242.5" fill="none" stroke="#262631" stroke-width="0.75"/>
+          <path d="M522.7 392.2L568.8 411.4" stroke="#08080c" stroke-width="2"/><path d="M522.1 393.6L568.2 413.0" stroke="#2c2c38" stroke-width="0.75"/><path d="M392.2 522.7L411.4 568.8" stroke="#08080c" stroke-width="2"/><path d="M390.9 523.2L409.7 569.5" stroke="#2c2c38" stroke-width="0.75"/><path d="M207.8 522.7L188.6 568.8" stroke="#08080c" stroke-width="2"/><path d="M206.4 522.1L187.0 568.2" stroke="#2c2c38" stroke-width="0.75"/><path d="M77.3 392.2L31.2 411.4" stroke="#08080c" stroke-width="2"/><path d="M76.8 390.9L30.5 409.7" stroke="#2c2c38" stroke-width="0.75"/><path d="M77.3 207.8L31.2 188.6" stroke="#08080c" stroke-width="2"/><path d="M77.9 206.4L31.8 187.0" stroke="#2c2c38" stroke-width="0.75"/><path d="M207.8 77.3L188.6 31.2" stroke="#08080c" stroke-width="2"/><path d="M209.1 76.8L190.3 30.5" stroke="#2c2c38" stroke-width="0.75"/><path d="M392.2 77.3L411.4 31.2" stroke="#08080c" stroke-width="2"/><path d="M393.6 77.9L413.0 31.8" stroke="#2c2c38" stroke-width="0.75"/><path d="M522.7 207.8L568.8 188.6" stroke="#08080c" stroke-width="2"/><path d="M523.2 209.1L569.5 190.3" stroke="#2c2c38" stroke-width="0.75"/>
+        </g>
+        <g id="v-slots"></g>
+        <circle class="v-inner" cx="300" cy="300" r="206" fill="#050509"/>
+        <g id="v-door">
+          <circle cx="300" cy="300" r="214" fill="#121219" stroke="#2c2c39" stroke-width="1.5"/>
+          <circle cx="300" cy="300" r="209" fill="none" stroke="#0a0a0f" stroke-width="1"/>
+          <circle cx="300" cy="300" r="190" fill="#0e0e14" stroke="#272733" stroke-width="1"/>
+          <circle cx="300" cy="300" r="188.5" fill="none" stroke="#08080c" stroke-width="1"/>
+          <circle cx="484.8" cy="376.5" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M482.8 375.7L486.7 377.3" stroke="#0b0b10" stroke-width="1"/><circle cx="376.5" cy="484.8" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M375.7 482.8L377.3 486.7" stroke="#0b0b10" stroke-width="1"/><circle cx="223.5" cy="484.8" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M224.3 482.8L222.7 486.7" stroke="#0b0b10" stroke-width="1"/><circle cx="115.2" cy="376.5" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M117.2 375.7L113.3 377.3" stroke="#0b0b10" stroke-width="1"/><circle cx="115.2" cy="223.5" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M117.2 224.3L113.3 222.7" stroke="#0b0b10" stroke-width="1"/><circle cx="223.5" cy="115.2" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M224.3 117.2L222.7 113.3" stroke="#0b0b10" stroke-width="1"/><circle cx="376.5" cy="115.2" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M375.7 117.2L377.3 113.3" stroke="#0b0b10" stroke-width="1"/><circle cx="484.8" cy="223.5" r="3" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M482.8 224.3L486.7 222.7" stroke="#0b0b10" stroke-width="1"/>
+          <circle cx="300" cy="300" r="150" fill="none" stroke="#08080c" stroke-width="3"/>
+          <circle cx="300" cy="300" r="148" fill="none" stroke="#1f1f29" stroke-width="0.75"/>
+          <g id="v-handle"><g transform="rotate(0 300 300)"><rect x="148" y="295" width="304" height="10" fill="#45465a" stroke="#1c1c25" stroke-width="1"/><path d="M150 296.5H450" stroke="#5d5f73" stroke-width="1"/></g><g transform="rotate(45 300 300)"><rect x="148" y="295" width="304" height="10" fill="#45465a" stroke="#1c1c25" stroke-width="1"/><path d="M150 296.5H450" stroke="#5d5f73" stroke-width="1"/></g><g transform="rotate(90 300 300)"><rect x="148" y="295" width="304" height="10" fill="#45465a" stroke="#1c1c25" stroke-width="1"/><path d="M150 296.5H450" stroke="#5d5f73" stroke-width="1"/></g><g transform="rotate(135 300 300)"><rect x="148" y="295" width="304" height="10" fill="#45465a" stroke="#1c1c25" stroke-width="1"/><path d="M150 296.5H450" stroke="#5d5f73" stroke-width="1"/></g><circle cx="456.0" cy="300.0" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="456.0" cy="300.0" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="456.0" cy="300.0" r="3.2" fill="#8b5fd0"/><circle cx="410.3" cy="410.3" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="410.3" cy="410.3" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="410.3" cy="410.3" r="3.2" fill="#8b5fd0"/><circle cx="300.0" cy="456.0" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="300.0" cy="456.0" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="300.0" cy="456.0" r="3.2" fill="#8b5fd0"/><circle cx="189.7" cy="410.3" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="189.7" cy="410.3" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="189.7" cy="410.3" r="3.2" fill="#8b5fd0"/><circle cx="144.0" cy="300.0" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="144.0" cy="300.0" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="144.0" cy="300.0" r="3.2" fill="#8b5fd0"/><circle cx="189.7" cy="189.7" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="189.7" cy="189.7" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="189.7" cy="189.7" r="3.2" fill="#8b5fd0"/><circle cx="300.0" cy="144.0" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="300.0" cy="144.0" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="300.0" cy="144.0" r="3.2" fill="#8b5fd0"/><circle cx="410.3" cy="189.7" r="11" fill="#2f303d" stroke="#14141b" stroke-width="1.5"/><circle cx="410.3" cy="189.7" r="7.5" fill="none" stroke="#3f4052" stroke-width="1"/><circle cx="410.3" cy="189.7" r="3.2" fill="#8b5fd0"/></g>
+          <circle cx="300" cy="300" r="74" fill="#191921" stroke="#30303d" stroke-width="1.5"/>
+          <circle cx="300" cy="300" r="71" fill="none" stroke="#0a0a0f" stroke-width="1"/>
+          <circle cx="300.0" cy="234.0" r="2.4" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M298.3 234.0L301.7 234.0" stroke="#0b0b10" stroke-width="1"/><circle cx="357.2" cy="267.0" r="2.4" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M356.3 265.5L358.0 268.5" stroke="#0b0b10" stroke-width="1"/><circle cx="357.2" cy="333.0" r="2.4" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M358.0 331.5L356.3 334.5" stroke="#0b0b10" stroke-width="1"/><circle cx="300.0" cy="366.0" r="2.4" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M301.7 366.0L298.3 366.0" stroke="#0b0b10" stroke-width="1"/><circle cx="242.8" cy="333.0" r="2.4" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M243.7 334.5L242.0 331.5" stroke="#0b0b10" stroke-width="1"/><circle cx="242.8" cy="267.0" r="2.4" fill="#24242e" stroke="#0b0b10" stroke-width="1"/><path d="M242.0 268.5L243.7 265.5" stroke="#0b0b10" stroke-width="1"/>
+          <circle cx="300" cy="300" r="58" fill="#08080d" stroke="#0a0a0f" stroke-width="2"/>
+          <circle cx="300" cy="300" r="56" fill="none" stroke="#2a2a36" stroke-width="1"/>
+          <circle cx="300" cy="300" r="50" fill="none" stroke="#48ddf5" stroke-opacity=".22" stroke-width="0.75"/>
+          <path d="M300 246v6M300 348v6M246 300h6M348 300h6" stroke="#3a3a4a" stroke-width="1"/>
+          <text x="300" y="300" text-anchor="middle" class="v-num" id="v-count">00/00</text>
+          <text x="300" y="320" text-anchor="middle" class="v-lab">CRACKED</text>
+        </g>
+        <g id="v-bolts"></g>
+      </svg>
+    </div>
+    <aside class="focus" id="focus" aria-live="polite"></aside>
+    <div class="list" id="list" role="list"></div>
+    <div class="stage-state" id="stage-state"></div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="veil" id="veil"></div>
+<aside class="console" id="console" role="dialog" aria-modal="true" aria-label="Job" aria-hidden="true">
+  <div class="console-bar"><span class="cid">job</span><button class="x" type="button" aria-label="Close">ESC</button></div>
+  <div class="console-body"></div>
+  <form class="prompt" autocomplete="off">
+    <label for="flag">Open the vault</label>
+    <div class="prompt-row">
+      <span class="chev">&gt;</span>
+      <input id="flag" name="flag" type="text" spellcheck="false" autocapitalize="off" placeholder="flag{...}">
+      <button class="btn" type="submit">Open</button>
+    </div>
+    <div class="prompt-msg" role="status"></div>
+  </form>
+</aside>
+{% endblock %}

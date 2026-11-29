@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Radio // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}notifications{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Intercepted channel</div>
+      <h1 class="display" style="margin-top:14px">Radio from<br>the Professor</h1>
+      <p>Every message the Professor sends to the crew. New transmissions also come through while you browse.</p>
+    </div>
+  </div>
+
+  {% if not notifications %}
+    <div class="state"><h3>Radio silence</h3><p>The Professor has not said a word yet.</p></div>
+  {% endif %}
+
+  <div class="feed" data-max-id="{{ (notifications | map(attribute='id') | max) if notifications else 0 }}">
+    {% for notification in notifications %}
+      <article class="feed-item" style="--i:{{ loop.index0 }}">
+        <div class="tx-meta"><span class="tx-id num">TRANSMISSION #{{ "%02d" | format(notification.id) }}</span><time class="num dim" data-time="{{ notification.date | isoformat }}"></time></div>
+        <div>
+          <h2 class="feed-title">{{ notification.title }}</h2>
+          <div class="feed-body">{{ notification.html }}</div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

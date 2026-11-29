@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}The Crew // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}scoreboard{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Live from the Mint</div>
+      <h1 class="display" style="margin-top:14px">The Crew</h1>
+      <p>Every point is &euro;10,000 printed. Top ten in detail, everyone else in a dense list. Refreshes every thirty seconds.</p>
+      <div class="mint"><span>Printed so far</span><b class="num" id="mint-total">&euro; 0</b></div>
+    </div>
+  </div>
+  {% include "components/flash.html" %}
+
+  <details class="sb-chart" id="sb-chart" hidden open>
+    <summary class="block-title">Top 10 // money printed over time</summary>
+    <div id="sb-svg"></div>
+    <div class="legend" id="sb-legend"></div>
+  </details>
+
+  <div class="sb-tools" role="search">
+    <label class="find"><b aria-hidden="true">&gt;</b><span class="sr">Search standings</span><input id="sb-q" type="search" placeholder="search name" autocomplete="off" spellcheck="false"></label>
+    <button class="chip" id="sb-me" type="button" hidden>Jump to me</button>
+    <span class="count num" id="sb-count" aria-live="polite"></span>
+  </div>
+
+  <div class="ladder" id="ladder" aria-live="polite"></div>
+  <div class="crows" id="crows"></div>
+  <div class="sb-more"><button class="btn ghost" id="sb-more" type="button" hidden>Load more</button></div>
+  <div class="sentinel" id="sentinel"></div>
+
+  <div class="you-bar" id="you-bar" hidden>
+    <span class="yk">You</span>
+    <span class="yn" id="you-n"></span>
+    <span class="yd num" id="you-d"></span>
+    <span class="yp num" id="you-p"></span>
+    <button type="button" id="you-go">Locate</button>
+  </div>
+</div>
+{% endblock %}

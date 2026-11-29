@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Confirm // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}auth{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-side">
+    <div class="eyebrow">Verification</div>
+    <h1 class="display">Con<br>firm<span class="acid">_</span></h1>
+    <div class="auth-log" id="auth-log" aria-hidden="true"></div>
+  </div>
+
+  <div class="auth-form">
+    <div class="stack">
+      {% include "components/flash.html" %}
+      {% if request.args.get('flow') == "init" %}
+        <p>To send a confirmation email to your address, press the button below.</p>
+      {% else %}
+        <p>We sent a confirmation email to your address.</p>
+      {% endif %}
+      <p class="dim">Click the link in that email to confirm your account. If it does not arrive, check spam or ask an administrator to verify you manually.</p>
+      {% with form = Forms.auth.ConfirmForm() %}
+        <form method="post" action="{{ url_for('auth.confirm') }}">
+          {{ form.nonce() }}
+          <div class="row">
+            {{ form.submit(class="btn") }}
+            <a class="btn ghost" href="{{ url_for('views.settings') }}">Change email</a>
+          </div>
+        </form>
+      {% endwith %}
+    </div>
+  </div>
+</section>
+{% endblock %}

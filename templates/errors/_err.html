@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% block code %}000{% endblock %} // {{ Configs.ctf_name }}{% endblock %}
+{% block content %}
+<section class="lost">
+  <img class="lost-mask" src="{{ url_for('views.themes_beta', path='assets/mask-cut.png', v=DC_V) }}" alt="">
+  <div class="eyebrow">{% block kicker %}Error{% endblock %}</div>
+  <div class="code num" data-t="{{ self.code() }}">{{ self.code() }}</div>
+  <p class="dim" style="max-width:46ch">{% block msg %}Something broke.{% endblock %}</p>
+  <div><a class="btn" href="/">Back to the hideout <span class="arrow">&rarr;</span></a></div>
+</section>
+{% endblock %}

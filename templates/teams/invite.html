@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Join a gang // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}auth{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-side">
+    <div class="eyebrow">Invitation</div>
+    <h1 class="display">Join<br>a gang<span class="acid">_</span></h1>
+    <div class="auth-log" id="auth-log" aria-hidden="true"></div>
+  </div>
+  <div class="auth-form">
+    <div class="stack">
+      {% include "components/flash.html" %}
+      <p>Welcome to <strong class="acid">{{ team.name }}</strong>. Press the button below to join.</p>
+      <p class="help">Prefer your own squad? <a class="acid" href="{{ url_for('teams.new') }}">Create a team instead.</a></p>
+      {% with form = Forms.teams.TeamInviteJoinForm() %}
+        <form method="post">
+          {{ form.nonce() }}
+          {{ form.submit(class="btn") }}
+        </form>
+      {% endwith %}
+    </div>
+  </div>
+</section>
+{% endblock %}

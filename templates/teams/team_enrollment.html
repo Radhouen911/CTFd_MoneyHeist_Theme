@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Team // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}auth{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-side">
+    <div class="eyebrow">Squad up</div>
+    <h1 class="display">Team<span class="acid">_</span></h1>
+    <div class="auth-log" id="auth-log" aria-hidden="true"></div>
+  </div>
+  <div class="auth-form">
+    <div class="stack">
+      <p>Welcome to <strong>{{ Configs.ctf_name }}</strong>. To take part you must join or create a team.</p>
+      {% if integrations.mlc() %}
+        <a class="btn" href="{{ url_for('auth.oauth_login') }}">Play with official team <span class="arrow">&rarr;</span></a>
+      {% endif %}
+      <div class="row">
+        <a class="btn" href="{{ url_for('teams.join') }}">{{ 'Join unofficial team' if integrations.mlc() else 'Join team' }} <span class="arrow">&rarr;</span></a>
+        <a class="btn ghost" href="{{ url_for('teams.new') }}">{{ 'Create unofficial team' if integrations.mlc() else 'Create team' }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

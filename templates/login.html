@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import field %}
+{% block title %}Login // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}auth{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-side">
+    <img class="auth-mask" src="{{ url_for('views.themes_beta', path='assets/mask-cut.png', v=DC_V) }}" alt="" width="52" height="84">
+    <div class="eyebrow">Checkpoint // the Mint</div>
+    <h1 class="display">Identify<br>yourself<span class="acid">_</span></h1>
+    <p class="auth-note">Only the crew gets past this door. Give your codename and the password the Professor gave you.</p>
+    <div class="auth-log" id="auth-log" aria-hidden="true"></div>
+  </div>
+
+  <div class="auth-form">
+    {% with form = Forms.auth.LoginForm() %}
+    <form method="post" accept-charset="utf-8" novalidate>
+      {% include "components/flash.html" %}
+      {% if integrations.mlc() %}
+        <a class="btn ghost" href="{{ url_for('auth.oauth_login') }}">Login with Major League Cyber</a>
+      {% endif %}
+      {{ field(form.name, value=name, autocomplete="username email", autofocus=true) }}
+      {{ field(form.password, value=password, autocomplete="current-password") }}
+      <p class="help"><a class="acid" href="{{ url_for('auth.reset_password') }}">Forgot your password?</a></p>
+      {{ form.nonce() }}
+      {{ form.submit(class="btn", value="Pass the checkpoint") }}
+    </form>
+    {% endwith %}
+    {% if registration_visible() %}
+      <p class="swap">Not in the crew yet? <a href="{{ url_for('auth.register') }}">Get recruited</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

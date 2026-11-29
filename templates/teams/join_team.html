@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import field %}
+{% block title %}Join a gang // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}auth{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-side">
+    <div class="eyebrow">Existing squad</div>
+    <h1 class="display">Join<br>a gang<span class="acid">_</span></h1>
+    <div class="auth-log" id="auth-log" aria-hidden="true"></div>
+  </div>
+  <div class="auth-form">
+    {% with form = Forms.teams.TeamJoinForm() %}
+    <form method="post" novalidate>
+      {% include "components/flash.html" %}
+      {{ field(form.name, autofocus=true) }}
+      {{ field(form.password) }}
+      {{ form.nonce() }}
+      {{ form.submit(class="btn") }}
+    </form>
+    {% endwith %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Users // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}directory{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Directory</div>
+      <h1 class="display" style="margin-top:14px">Users</h1>
+    </div>
+  </div>
+
+  {% if q and field %}
+    <p class="dim">Users with <strong class="acid">{{ field }}</strong> matching <strong class="acid">{{ q }}</strong> &middot; page {{ users.page }} of {{ users.pages }}</p>
+  {% endif %}
+
+  {% with form = Forms.users.PublicUserSearchForm(field=field, q=q) %}
+  <form method="get" class="search">
+    {{ form.field(class="inp sel") }}
+    {{ form.q(class="inp", placeholder=form.q.description) }}
+    <button class="btn" type="submit">Search</button>
+  </form>
+  {% endwith %}
+
+  {% if users.items %}
+  <table class="ledger">
+    <thead><tr><th>User</th><th>Site</th><th class="hide-sm">Affiliation</th><th class="hide-sm">Country</th></tr></thead>
+    <tbody>
+      {% for user in users.items %}
+      <tr style="--i:{{ loop.index0 }}">
+        <td>
+          {% if scores_visible() %}<a href="{{ url_for('users.public', user_id=user.id) }}">{{ user.name | truncate(50) }}</a>{% else %}{{ user.name | truncate(50) }}{% endif %}
+          {% if user.bracket_id %}<span class="pill">{{ user.bracket.name }}</span>{% endif %}
+          {% if user.oauth_id %}<a class="pill" href="https://majorleaguecyber.org/u/{{ user.name }}">Official</a>{% endif %}
+        </td>
+        <td>{% if user.website and (user.website.startswith('http://') or user.website.startswith('https://')) %}<a class="acid" href="{{ user.website }}" target="_blank" rel="noopener noreferrer">link</a>{% endif %}</td>
+        <td class="hide-sm dim">{{ user.affiliation | truncate(50) if user.affiliation }}</td>
+        <td class="hide-sm dim">{% if user.country %}{{ lookup_country_code(user.country) }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="state"><h3>No matches</h3><p>Nobody here fits that search.</p></div>
+  {% endif %}
+
+  {% if users.pages > 1 %}
+  <nav class="pager" aria-label="Pagination">
+    {% if users.page != 1 %}<a href="{{ prev_page }}">&larr; Prev</a>{% else %}<span></span>{% endif %}
+    <span class="num dim">{{ users.page }} / {{ users.pages }}</span>
+    {% if users.next_num %}<a href="{{ next_page }}">Next &rarr;</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

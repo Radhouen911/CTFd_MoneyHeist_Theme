@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import field, render_extra_fields %}
+{% block title %}Register // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}auth{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-side">
+    <img class="auth-mask" src="{{ url_for('views.themes_beta', path='assets/mask-cut.png', v=DC_V) }}" alt="" width="52" height="84">
+    <div class="eyebrow">Recruitment // the Mint</div>
+    <h1 class="display">Join the<br>crew<span class="acid">_</span></h1>
+    <p class="auth-note">The Professor is recruiting. Pick a codename, nobody uses a real name in here.</p>
+    <div class="auth-log" id="auth-log" aria-hidden="true"></div>
+  </div>
+
+  <div class="auth-form">
+    {% with form = Forms.auth.RegistrationForm() %}
+    <form method="post" accept-charset="utf-8" novalidate>
+      {% include "components/flash.html" %}
+      {% if integrations.mlc() %}
+        <a class="btn ghost" href="{{ url_for('auth.oauth_login') }}">Login with Major League Cyber</a>
+      {% endif %}
+      {{ field(form.name, help="Your codename. It is shown on The Crew.", value=name, autocomplete="username", autofocus=true) }}
+      {{ field(form.email, help="Never shown to the public", value=email, autocomplete="email") }}
+      {{ field(form.password, help="Used to log into your account", value=password, autocomplete="new-password") }}
+      {{ render_extra_fields(form.extra) }}
+      {{ form.nonce() }}
+      {{ form.submit(class="btn", value="Get recruited") }}
+      {% if Configs.tos_or_privacy %}
+        <p class="help">By registering you agree to the <a class="acid" href="{{ Configs.privacy_link }}" target="_blank" rel="noopener">privacy policy</a> and <a class="acid" href="{{ Configs.tos_link }}" target="_blank" rel="noopener">terms of service</a>.</p>
+      {% endif %}
+    </form>
+    {% endwith %}
+    <p class="swap">Already registered? <a href="{{ url_for('auth.login') }}">Login</a></p>
+  </div>
+</section>
+{% endblock %}

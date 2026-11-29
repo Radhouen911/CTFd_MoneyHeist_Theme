@@ -1,0 +1,26 @@
+{# Label above input, help below (error text is rendered by the flash component). #}
+{% macro field(f, help=None) -%}
+  <div class="field">
+    {{ f.label }}
+    {{ f(class=('inp sel' if f.type == 'SelectField' else 'inp'), **kwargs) }}
+    {% if help or f.description %}<span class="help">{{ help or f.description }}</span>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro render_extra_fields(fields, show_optionals=True, show_descriptions=True) -%}
+  {% for f in fields %}
+    {% if f.field_type == "boolean" %}
+      <div class="field">
+        <label class="check">{{ f(class="chk") }}<span>{{ f.label.text }}{% if f.flags.required %} *{% endif %}</span></label>
+        {% if show_descriptions and f.description %}<span class="help">{{ f.description }}</span>{% endif %}
+      </div>
+    {% else %}
+      <div class="field">
+        {{ f.label }}
+        {{ f(class=('inp sel' if f.field_type == 'select' else 'inp')) }}
+        {% if show_optionals and f.flags.required is false %}<span class="help">Optional</span>{% endif %}
+        {% if show_descriptions and f.description %}<span class="help">{{ f.description }}</span>{% endif %}
+      </div>
+    {% endif %}
+  {% endfor %}
+{%- endmacro %}

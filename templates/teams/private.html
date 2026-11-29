@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "macros/dossier.html" import head, chart, awards_list, solves_table %}
+{% from "macros/forms.html" import field, render_extra_fields %}
+{% block title %}{{ team.name }} // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}team-private{% endblock %}
+
+{% block content %}
+<div class="page" data-captain="{{ 'true' if user.id == team.captain_id else 'false' }}" data-team="{{ team.name }}">
+  {% set badges = [] %}
+  {% if team.oauth_id %}{% set _ = badges.append({'text': 'Official', 'href': 'https://majorleaguecyber.org/t/' ~ team.name}) %}{% endif %}
+  {% if team.affiliation %}{% set _ = badges.append({'text': team.affiliation}) %}{% endif %}
+  {% if team.country %}{% set _ = badges.append({'text': lookup_country_code(team.country)}) %}{% endif %}
+  {% if team.bracket_id %}{% set _ = badges.append({'text': team.bracket.name, 'kind': 'acid'}) %}{% endif %}
+
+  {{ head(team.name, 'Gang // yours', place=place if scores_visible() else None, score=score, badges=badges, fields=team.fields, website=team.website, id_attr=team.id) }}
+
+  {% include "components/flash.html" %}
+
+  {% if user.id == team.captain_id %}
+  <section class="command" aria-label="Captain commands">
+    <h2 class="block-title">Captain commands</h2>
+    <div class="row">
+      <button class="btn ghost" data-cmd="edit">Edit gang</button>
+      <button class="btn ghost" data-cmd="captain">Transfer captain</button>
+      <button class="btn ghost" data-cmd="invite">Invite members</button>
+      <button class="btn ghost danger" data-cmd="disband">Disband</button>
+    </div>
+
+    <div class="cmd-pane" id="cmd-edit" hidden>
+      {% with form = Forms.teams.TeamSettingsForm(obj=team) %}
+      <form id="team-form" class="stack" novalidate>
+        {{ field(form.name) }}
+        {{ field(form.password) }}
+        {{ field(form.confirm) }}
+        {{ field(form.website) }}
+        {{ field(form.affiliation) }}
+        {{ field(form.country) }}
+        {{ render_extra_fields(form.extra) }}
+        <div class="formmsg" role="status"></div>
+        <div class="row">{{ form.submit(class="btn") }}</div>
+      </form>
+      {% endwith %}
+    </div>
+
+    <div class="cmd-pane" id="cmd-captain" hidden>
+      {% with form = Forms.teams.TeamCaptainForm(captain_id=team.captain_id) %}
+      <form id="captain-form" class="stack" novalidate>
+        <div class="field">
+          {{ form.captain_id.label }}
+          {% for member in team.members %}{% set _ = form.captain_id.choices.append((member.id, member.name)) %}{% endfor %}
+          {{ form.captain_id(class="inp sel") }}
+          <span class="help">Transferring gives up your captain rights.</span>
+        </div>
+        <div class="formmsg" role="status"></div>
+        <div class="row">{{ form.submit(class="btn") }}</div>
+      </form>
+      {% endwith %}
+    </div>
+
+    <div class="cmd-pane" id="cmd-invite" hidden>
+      <div class="field">
+        <label for="invite-link">Invite link</label>
+        <div class="prompt-row">
+          <span class="chev">&gt;</span>
+          <input id="invite-link" type="text" readonly>
+          <button class="btn" type="button" id="invite-copy">Copy</button>
+        </div>
+        <span class="help">Share this link with teammates so they can join.</span>
+      </div>
+      <div class="formmsg" role="status"></div>
+    </div>
+
+    <div class="cmd-pane" id="cmd-disband" hidden>
+      <div class="stack">
+        <p class="red">Disbanding removes every member from the team. This cannot be undone.</p>
+        <div class="field">
+          <label for="disband-confirm">Type the team name to confirm</label>
+          <input id="disband-confirm" class="inp" type="text" autocomplete="off">
+        </div>
+        <div class="formmsg" role="status"></div>
+        <div class="row"><button class="btn danger" type="button" id="disband-go" disabled>Disband team</button></div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="stack-lg">
+    <section>
+      <h2 class="block-title">Members</h2>
+      <table class="ledger">
+        <thead><tr><th>User</th><th class="r">Score</th></tr></thead>
+        <tbody>
+          {% for member in team.members %}
+          <tr>
+            <td>
+              <a href="{{ url_for('users.public', user_id=member.id) }}">{{ member.name }}</a>
+              {% if member.bracket_id %}<span class="pill">{{ member.bracket.name }}</span>{% endif %}
+              {% if team.captain_id == member.id %}<span class="pill acid">Captain</span>{% endif %}
+            </td>
+            <td class="r num">{{ member.score }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {{ chart('teams', 'me') }}
+    {{ awards_list(awards) }}
+    {{ solves_table(solves) }}
+  </div>
+</div>
+{% endblock %}

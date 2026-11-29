@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros/dossier.html" import head, chart, awards_list, solves_table %}
+{% block title %}{{ user.name }} // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}dossier{% endblock %}
+
+{% block content %}
+<div class="page">
+  {% set badges = [] %}
+  {% if user.team_id %}{% set _ = badges.append({'text': user.team.name, 'href': url_for('teams.public', team_id=user.team_id)}) %}{% endif %}
+  {% if user.oauth_id %}{% set _ = badges.append({'text': 'Official', 'href': 'https://majorleaguecyber.org/u/' ~ user.name}) %}{% endif %}
+  {% if user.affiliation %}{% set _ = badges.append({'text': user.affiliation}) %}{% endif %}
+  {% if user.country %}{% set _ = badges.append({'text': lookup_country_code(user.country)}) %}{% endif %}
+  {% if user.bracket_id %}{% set _ = badges.append({'text': user.bracket.name, 'kind': 'acid'}) %}{% endif %}
+
+  {{ head(user.name, 'Operator', place=account.place if account else None, score=account.score if account and account.place else None, badges=badges, fields=user.fields, website=user.website) }}
+
+  {% include "components/flash.html" %}
+  <div class="stack-lg">
+    {{ chart('users', user.id) }}
+    {{ awards_list(user.awards) }}
+    {{ solves_table(user.solves) }}
+  </div>
+</div>
+{% endblock %}

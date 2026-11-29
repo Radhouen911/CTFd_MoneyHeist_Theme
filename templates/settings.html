@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import field, render_extra_fields %}
+{% block title %}Settings // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}settings{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Operator config</div>
+      <h1 class="display" style="margin-top:14px">Settings</h1>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="tabs" role="tablist" aria-label="Settings sections">
+      <button class="tab" role="tab" aria-selected="true" data-tab="profile">Profile</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="tokens">Access tokens</button>
+    </div>
+
+    <div>
+      <section class="panel-pane" id="pane-profile" role="tabpanel">
+        {% include "components/flash.html" %}
+        {% with form = Forms.self.SettingsForm(language=language, country=country) %}
+        <form id="settings-form" class="stack" autocomplete="off" novalidate>
+          {{ field(form.name, value=name) }}
+          {{ field(form.email, value=email) }}
+          {{ field(form.language, value=language) }}
+          <hr class="rule">
+          {{ field(form.confirm) }}
+          {{ field(form.password) }}
+          <hr class="rule">
+          {{ field(form.affiliation, value=affiliation or "") }}
+          {{ field(form.website, value=website or "") }}
+          {{ field(form.country, value=country) }}
+          {% if form.extra %}<hr class="rule">{% endif %}
+          {{ render_extra_fields(form.extra) }}
+          <div id="settings-msg" class="formmsg" role="status"></div>
+          <div class="row">{{ form.submit(class="btn") }}</div>
+        </form>
+        {% endwith %}
+      </section>
+
+      <section class="panel-pane" id="pane-tokens" role="tabpanel" hidden>
+        {% with form = Forms.self.TokensForm() %}
+        <form id="token-form" class="stack" novalidate>
+          {{ field(form.expiration) }}
+          <div class="field">
+            {{ form.description.label }}
+            {{ form.description(class="inp", rows="3") }}
+          </div>
+          <div class="row">{{ form.submit(class="btn") }}</div>
+        </form>
+        {% endwith %}
+
+        <div class="reveal" id="token-reveal" hidden>
+          <div class="block-title">API key generated</div>
+          <p class="dim">Copy it now. It will not be shown again.</p>
+          <div class="prompt-row">
+            <span class="chev">&gt;</span>
+            <input id="token-value" type="text" readonly>
+            <button class="btn" type="button" id="token-copy">Copy</button>
+          </div>
+        </div>
+
+        <h3 class="block-title" style="margin-top:36px">Active tokens</h3>
+        <table class="ledger" id="token-table" {% if not tokens %}hidden{% endif %}>
+          <thead><tr><th>Created</th><th>Expires</th><th>Description</th><th></th></tr></thead>
+          <tbody>
+            {% for token in tokens %}
+              <tr data-token="{{ token.id }}">
+                <td><span class="num" data-time="{{ token.created | isoformat }}"></span></td>
+                <td><span class="num" data-time="{{ token.expiration | isoformat }}"></span></td>
+                <td>{{ token.description | default('', true) }}</td>
+                <td class="r"><button class="link-danger" data-revoke="{{ token.id }}">Revoke</button></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="dim" id="token-empty" {% if tokens %}hidden{% endif %}>No active tokens.</p>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

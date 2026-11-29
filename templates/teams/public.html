@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros/dossier.html" import head, chart, awards_list, solves_table %}
+{% block title %}{{ team.name }} // {{ Configs.ctf_name }}{% endblock %}
+{% block page %}dossier{% endblock %}
+
+{% block content %}
+<div class="page">
+  {% set badges = [] %}
+  {% if team.oauth_id %}{% set _ = badges.append({'text': 'Official', 'href': 'https://majorleaguecyber.org/t/' ~ team.name}) %}{% endif %}
+  {% if team.affiliation %}{% set _ = badges.append({'text': team.affiliation}) %}{% endif %}
+  {% if team.country %}{% set _ = badges.append({'text': lookup_country_code(team.country)}) %}{% endif %}
+  {% if team.bracket_id %}{% set _ = badges.append({'text': team.bracket.name, 'kind': 'acid'}) %}{% endif %}
+
+  {{ head(team.name, 'Team', place=place if scores_visible() else None, score=score, badges=badges, fields=team.fields, website=team.website, id_attr=team.id) }}
+
+  {% include "components/flash.html" %}
+  <div class="stack-lg">
+    <section>
+      <h2 class="block-title">Members</h2>
+      <table class="ledger">
+        <thead><tr><th>User</th><th class="r">Score</th></tr></thead>
+        <tbody>
+          {% for member in team.members %}
+          <tr>
+            <td>
+              <a href="{{ url_for('users.public', user_id=member.id) }}">{{ member.name }}</a>
+              {% if member.bracket_id %}<span class="pill">{{ member.bracket.name }}</span>{% endif %}
+              {% if team.captain_id == member.id %}<span class="pill acid">Captain</span>{% endif %}
+            </td>
+            <td class="r num">{{ member.score }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {{ chart('teams', team.id) }}
+    {{ awards_list(awards) }}
+    {{ solves_table(solves) }}
+  </div>
+</div>
+{% endblock %}

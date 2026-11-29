@@ -1,0 +1,131 @@
+{% set DC_V = '20261129j' %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title or Configs.ctf_name }}{% endblock %}</title>
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="shortcut icon" href="{{ Configs.ctf_small_icon }}" type="image/x-icon">
+  <link rel="icon" type="image/png" href="{{ url_for('views.themes_beta', path='assets/mask-icon.png', v=DC_V) }}">
+  {{ meta | default('', true) | safe }}
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"></noscript>
+  <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/dc.css', v=DC_V) }}">
+  <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/dc-pages.css', v=DC_V) }}">
+  <link rel="stylesheet" href="{{ url_for('views.themes_beta', path='css/dc-fx.css', v=DC_V) }}">
+  {% block stylesheets %}{% endblock %}
+  {{ Plugins.styles }}
+
+  <script type="text/javascript">
+    window.init = {
+      'urlRoot': "{{ request.script_root }}",
+      'csrfNonce': "{{ Session.nonce }}",
+      'userMode': "{{ Configs.user_mode }}",
+      'userId': {{ Session.id }},
+      'userName': {{ User.name | tojson }},
+      'userEmail': {{ User.email | tojson }},
+      'userVerified': {{ User.verified | tojson }},
+      'teamId': {{ Team.id | tojson }},
+      'teamName': {{ Team.name | tojson }},
+      'start': {{ Configs.start | tojson }},
+      'end': {{ Configs.end | tojson }},
+      'themeSettings': {{ Configs.theme_settings | tojson }}
+    }
+  </script>
+  {{ Configs.theme_header }}
+</head>
+<body
+  data-page="{% block page %}{% endblock %}"
+  data-root="{{ request.script_root }}"
+  data-nonce="{{ Session.nonce }}"
+  data-authed="{{ 'true' if authed() else 'false' }}"
+  data-start="{{ Configs.start or '' }}"
+  data-end="{{ Configs.end or '' }}">
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="bg" aria-hidden="true"><i class="bg-iri"></i><i class="bg-iri r"></i></div>
+  <div class="crt" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="dc-warp" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence id="dc-turb" type="fractalNoise" baseFrequency="0.004 0.3" numOctaves="2" result="n"/>
+      <feDisplacementMap id="dc-disp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <div class="shell">
+    <header class="bar">
+      <a class="brand" href="{{ url_for('views.static_html', route='/') }}" aria-label="{{ Configs.ctf_name }} home">
+        <img class="brand-logo" src="{{ url_for('views.themes_beta', path='assets/ctuc-logo.png', v=DC_V) }}" alt="CTUC CTF">
+      </a>
+
+      <nav class="links" id="links" aria-label="Primary">
+        {% for page in Plugins.user_menu_pages %}
+          <a href="{{ page.route }}" {% if page.link_target %}target="{{ page.link_target }}"{% endif %}>{{ page.title }}</a>
+        {% endfor %}
+        <a href="{{ url_for('challenges.listing') }}" {% if request.path.startswith('/challenges') %}aria-current="page"{% endif %}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>Jobs</a>
+        {% if Configs.account_visibility != 'admins' and Configs.score_visibility != 'admins' %}
+          <a href="{{ url_for('scoreboard.listing') }}" {% if request.path.startswith('/scoreboard') %}aria-current="page"{% endif %}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4m-3 4h6m-5-4h4"/></svg>The Crew</a>
+        {% endif %}
+        {% if Configs.account_visibility != 'admins' %}
+          <a href="{{ url_for('users.listing') }}" {% if request.path.startswith('/users') %}aria-current="page"{% endif %}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM21 19v-1a4 4 0 0 0-3-3.9M15 5.1a3 3 0 0 1 0 5.8"/></svg>Members</a>
+          {% if Configs.user_mode == 'teams' %}
+            <a href="{{ url_for('teams.listing') }}" {% if request.path == '/teams' %}aria-current="page"{% endif %}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM21 19v-1a4 4 0 0 0-3-3.9M15 5.1a3 3 0 0 1 0 5.8"/></svg>Gangs</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="bar-tools">
+        <span class="sys" aria-hidden="true">SYS <b id="sys-clock" class="num">--:--:--</b></span>
+        <div class="tool-music" id="music-tool" data-src="{{ url_for('views.themes_beta', path='assets/opening_lacasa.mp4', v=DC_V) }}"><button class="tool" id="music-toggle" type="button" aria-pressed="false" aria-label="Music"><i></i><span>MUSIC</span></button><label class="mvol"><span class="sr">Music volume</span><input id="music-vol" type="range" min="0" max="100" step="1" value="50"></label></div>
+        <button class="tool" id="sfx-toggle" type="button" aria-pressed="true" aria-label="Sound effects"><i></i><span>SFX</span></button>
+
+        {% if authed() %}
+          <div class="menu">
+            <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
+              <i class="dot" id="unread-dot" hidden></i><b>{{ User.name }}</b><span class="caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div class="menu-panel" id="menu-panel">
+              <a href="{{ url_for('views.notifications') }}">Radio</a>
+              {% if Configs.user_mode == 'teams' %}<a href="{{ url_for('teams.private') }}">My gang</a>{% endif %}
+              <a href="{{ url_for('users.private') }}">Profile</a>
+              <a href="{{ url_for('views.settings') }}">Settings</a>
+              <hr>
+              {% if is_admin() %}<a class="alert" href="{{ url_for('admin.view') }}">Admin panel</a>{% endif %}
+              <a href="{{ url_for('auth.logout') }}">Logout</a>
+            </div>
+          </div>
+        {% else %}
+          <div class="cta-links">
+            <a class="tool" href="{{ url_for('auth.login') }}">Login</a>
+            {% if registration_visible() %}<a class="btn" href="{{ url_for('auth.register') }}">Register</a>{% endif %}
+          </div>
+        {% endif %}
+        <button class="tool hamburger" id="burger" type="button" aria-expanded="false" aria-controls="links"><span style="display:inline">Menu</span></button>
+      </div>
+    </header>
+
+    <main id="main">
+      {% block content %}{% endblock %}
+      <footer class="foot">
+        <span class="pr"><em>ctuc@ctf</em>:~$ session open<i class="cur"></i></span>
+        <span class="orgs2"><span>Organised by</span><img src="{{ url_for('views.themes_beta', path='assets/Sparkiteamuniv-removebg-preview.png', v=DC_V) }}" alt="Spark iTeam"><img src="{{ url_for('views.themes_beta', path='assets/image-removebg-preview.png', v=DC_V) }}" alt="Securinets iTeam University"></span>
+        <a href="https://ctfd.io">Powered by CTFd</a>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="{{ url_for('views.themes_beta', path='js/dc-fx.js', v=DC_V) }}" defer></script>
+  <script src="{{ url_for('views.themes_beta', path='js/dc.js', v=DC_V) }}" defer></script>
+  <script src="{{ url_for('views.themes_beta', path='js/dc-board.js', v=DC_V) }}" defer></script>
+  <script src="{{ url_for('views.themes_beta', path='js/dc-pages.js', v=DC_V) }}" defer></script>
+  <script src="{{ url_for('views.themes_beta', path='js/dc-home.js', v=DC_V) }}" defer></script>
+  <script src="{{ url_for('views.themes_beta', path='js/dc-music.js', v=DC_V) }}" defer></script>
+  {% block scripts %}{% endblock %}
+  {{ Plugins.scripts }}
+  {{ Configs.theme_footer }}
+</body>
+</html>
