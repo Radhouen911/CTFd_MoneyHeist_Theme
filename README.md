@@ -16,6 +16,8 @@ Tested on **CTFd 3.8.6**. It is a plain Jinja theme: no build step and no npm.
 | --- | --- |
 | ![Login](docs/screenshots/login.png) | ![404](docs/screenshots/error.png) |
 
+<p align="center"><img src="docs/screenshots/mobile.png" alt="Home page on a phone" width="300"><br><sub>Home page on a phone</sub></p>
+
 ## Features
 
 - **Vault door challenge view**: every challenge is a bolt around a vault door. Purple bolts are sealed, cyan is the one you are looking at and white means cracked. Opening the vault opens the challenge. A plain **List** view is one click away.

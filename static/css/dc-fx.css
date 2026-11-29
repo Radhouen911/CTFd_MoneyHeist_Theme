@@ -668,3 +668,13 @@ button.lrow:hover { background: var(--hot-dim); border-left-color: var(--hot); }
 
 /* [hidden] must win over .btn display rules */
 .btn[hidden], [hidden].btn { display: none !important; }
+
+/* mobile hero: size the artwork by height so it stays inside its box and never covers the logo */
+@media (max-width: 900px) {
+  .hero2 { gap: 20px; }
+  .hero2-art { max-height: none; min-height: 0; align-self: center; justify-self: center; width: 100%; }
+  .hero2-art .flip { height: min(46dvh, 400px); width: auto; max-width: 100%; max-height: none; margin-inline: auto; }
+  .hero2-art .face { height: 100%; width: 100%; max-height: none; }
+  .hero2-art::before { display: none; }
+}
+@media (max-width: 420px) { .hero2-art .flip { height: min(42dvh, 340px); } }
