@@ -110,7 +110,8 @@
     const r = await api("/brackets?type=" + (teams ? "teams" : "users"));
     S.brackets = r.success ? (r.data || []).filter((b) => b && b.type === (teams ? "teams" : "users")) : [];
     const saved = Number(store?.get("dc.sb.bracket", "") || 0);
-    S.bracket = S.brackets.some((b) => b.id === saved) ? saved : null;
+    // no "All" view: always show one bracket (the remembered one, else the first)
+    S.bracket = S.brackets.some((b) => b.id === saved) ? saved : (S.brackets[0]?.id ?? null);
   }
 
   function tabs() {
@@ -119,7 +120,7 @@
     const tab = (id, name, n) => `<button class="district" type="button" aria-pressed="${S.bracket === id}" data-br="${id ?? ""}">
       <span>${esc(name)}</span><span class="num">${pad(n)}</span>
       <span class="bar"><i style="--p:${total ? n / total : 0}"></i></span></button>`;
-    $br.innerHTML = tab(null, "All", total) + S.brackets.map((b) => tab(b.id, b.name, S.all.filter((x) => x.bracket_id === b.id).length)).join("");
+    $br.innerHTML = S.brackets.map((b) => tab(b.id, b.name, S.all.filter((x) => x.bracket_id === b.id).length)).join("");
     $br.hidden = false;
   }
 
