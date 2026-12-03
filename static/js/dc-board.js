@@ -12,7 +12,9 @@
   const teams = init.userMode === "teams";
   const myId = teams ? init.teamId : init.userId;
   const CHUNK = 150, TOP = 10;
-  const S = { rows: [], view: [], shown: CHUNK, q: "", max: 1, lastPos: null, myIdx: -1 };
+  const S = { all: [], rows: [], view: [], shown: CHUNK, q: "", max: 1, lastPos: null, myIdx: -1, brackets: [], bracket: null };
+  const $br = $("#sb-brackets");
+  const store = window.DCFX?.store;
   let timer, io;
 
   const fmt = (n) => Number(n).toLocaleString();
@@ -98,25 +100,68 @@
     if (first) $ladder.innerHTML = Array.from({ length: 6 }, () => '<div class="skel" style="height:72px;margin-top:10px"></div>').join("");
     const r = await api("/scoreboard");
     if (!r.success) return empty("Feed offline", r.status === 403 ? "The scoreboard is hidden right now." : "Could not reach the scoreboard.", "err");
-    const rows = (r.data || []).filter((x) => x && x.name != null);
-    if (!rows.length) return empty("No signal yet", "Nobody has scored. The first vault is still shut.");
-    S.rows = rows;
-    S.max = Math.max(1, ...rows.map((x) => x.score));
-    const total = rows.reduce((a, x) => a + Math.max(0, x.score), 0), mint = document.getElementById("mint-total");
-    if (mint) mint.textContent = money(total);
+    S.all = (r.data || []).filter((x) => x && x.name != null);
+    apply();
+  }
+
+  /* brackets: CTFd's own competition brackets (users or teams, matching the CTF mode).
+     Picking one filters the standings, re-ranks inside the bracket and redraws the chart. */
+  async function loadBrackets() {
+    const r = await api("/brackets?type=" + (teams ? "teams" : "users"));
+    S.brackets = r.success ? (r.data || []).filter((b) => b && b.type === (teams ? "teams" : "users")) : [];
+    const saved = Number(store?.get("dc.sb.bracket", "") || 0);
+    S.bracket = S.brackets.some((b) => b.id === saved) ? saved : null;
+  }
+
+  function tabs() {
+    if (!S.brackets.length) { $br.hidden = true; return; }
+    const total = S.all.length;
+    const tab = (id, name, n) => `<button class="district" type="button" aria-pressed="${S.bracket === id}" data-br="${id ?? ""}">
+      <span>${esc(name)}</span><span class="num">${pad(n)}</span>
+      <span class="bar"><i style="--p:${total ? n / total : 0}"></i></span></button>`;
+    $br.innerHTML = tab(null, "All", total) + S.brackets.map((b) => tab(b.id, b.name, S.all.filter((x) => x.bracket_id === b.id).length)).join("");
+    $br.hidden = false;
+  }
+
+  function apply() {
+    tabs();
+    const mint = document.getElementById("mint-total");
+    const inB = S.bracket ? S.all.filter((x) => x.bracket_id === S.bracket) : S.all;
+    // inside a bracket, ranks restart at 1 (like the core theme)
+    S.rows = S.bracket ? inB.map((x, i) => ({ ...x, pos: i + 1 })) : inB;
+    if (mint) mint.textContent = money(S.rows.reduce((a, x) => a + Math.max(0, x.score), 0));
+    if (!S.all.length) return empty("No signal yet", "Nobody has scored. The first vault is still shut.");
+    if (!S.rows.length) {
+      const b = S.brackets.find((x) => x.id === S.bracket);
+      return empty("No signal yet", `Nobody in ${b ? b.name : "this bracket"} has scored yet.`);
+    }
+    S.max = Math.max(1, ...S.rows.map((x) => x.score));
     updateMe(); render();
   }
+
+  $br.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-br]"); if (!b) return;
+    const id = b.dataset.br ? Number(b.dataset.br) : null;
+    if (id === S.bracket) return;
+    S.bracket = id; S.shown = CHUNK; S.lastPos = null;
+    store?.set("dc.sb.bracket", id ?? "");
+    window.DCFX?.play("click");
+    apply(); chart();
+  });
 
   /* top-10 score-over-time lines */
   const COLORS = ["#a855f7", "#48ddf5", "#647bff", "#f28ddc", "#f5e9a8", "#7ee0c3", "#ff9d6c", "#b6c2ff", "#c9a2ff", "#8fd8e8"];
   async function chart() {
-    const r = await api("/scoreboard/top/10");
-    if (!r.success || !r.data) return;
+    const want = S.bracket;
+    const r = await api("/scoreboard/top/10" + (want ? "?bracket_id=" + want : ""));
+    if (want !== S.bracket) return; // the bracket changed while this was loading
+    const box0 = $("#sb-chart");
+    if (!r.success || !r.data) { box0.hidden = true; return; }
     const series = Object.values(r.data).map((a) => ({
       name: a.name,
       pts: (a.solves || []).map((s) => ({ t: new Date(s.date).getTime(), v: s.value || 0 })).filter((p) => !isNaN(p.t)).sort((x, y) => x.t - y.t),
     })).filter((s) => s.pts.length);
-    if (!series.length) return;
+    if (!series.length) { box0.hidden = true; return; }
     const all = series.flatMap((s) => s.pts.map((p) => p.t));
     const t0 = Math.min(...all), t1 = Math.max(Math.max(...all), t0 + 1);
     const W = 900, H = 200, P = 28;
@@ -136,10 +181,10 @@
     box.hidden = false;
     box.open = S.rows.length <= 30; // big fields: keep the list above the fold, chart one click away
     const hot = (i) => { box.classList.toggle("focus", i !== null); $$(".ln", box).forEach((l) => l.classList.toggle("hot", i !== null && +l.dataset.i === i)); };
-    leg.addEventListener("mouseover", (e) => { const b = e.target.closest("button"); if (b) hot(+b.dataset.i); });
-    leg.addEventListener("mouseleave", () => hot(null));
-    leg.addEventListener("focusin", (e) => { const b = e.target.closest("button"); if (b) hot(+b.dataset.i); });
-    leg.addEventListener("focusout", () => hot(null));
+    leg.onmouseover = (e) => { const b = e.target.closest("button"); if (b) hot(+b.dataset.i); };
+    leg.onmouseleave = () => hot(null);
+    leg.onfocusin = (e) => { const b = e.target.closest("button"); if (b) hot(+b.dataset.i); };
+    leg.onfocusout = () => hot(null);
   }
 
   let qt;
@@ -151,7 +196,7 @@
     io = new IntersectionObserver((en) => { if (en[0].isIntersecting && !$more.hidden) { S.shown += CHUNK; render(); } }, { rootMargin: "400px" });
     io.observe($sent);
   }
-  load(true).then(chart);
+  loadBrackets().then(() => load(true)).then(chart);
   timer = setInterval(() => load(false), 30000);
   window.DCPAGE.ac.signal.addEventListener("abort", () => { clearInterval(timer); io && io.disconnect(); });
 })();

@@ -678,3 +678,7 @@ button.lrow:hover { background: var(--hot-dim); border-left-color: var(--hot); }
   .hero2-art::before { display: none; }
 }
 @media (max-width: 420px) { .hero2-art .flip { height: min(42dvh, 340px); } }
+
+/* The Crew: bracket filter tabs (same look as the job categories) */
+.sb-brackets { margin: 0 0 22px; }
+.sb-brackets .district { cursor: pointer; }
