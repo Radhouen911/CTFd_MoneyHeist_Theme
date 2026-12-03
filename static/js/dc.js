@@ -359,7 +359,7 @@
         <div class="eyebrow">${esc(c.category)} // #${pad(c.id)}</div>
         <h2 class="focus-n">${esc(c.name)}</h2>
         <div class="focus-v"><b class="num">${c.value}</b><span>pts</span></div>
-        <div class="focus-m"><span><b class="num">${c.solves}</b> solved</span>${c.solved_by_me ? '<span class="ok">cracked</span>' : "<span>sealed</span>"}</div>
+        <div class="focus-m"><span><b class="num">${c.solves ?? 0}</b> solved</span>${c.solved_by_me ? '<span class="ok">cracked</span>' : "<span>sealed</span>"}</div>
         ${tags ? `<div class="focus-t">${tags}</div>` : ""}
         <button class="btn" type="button" data-open="${c.id}">Open job <span class="arrow">&rarr;</span></button>`;
       focus.classList.remove("swap"); void focus.offsetWidth; focus.classList.add("swap");
@@ -489,7 +489,7 @@
       return `
         <div class="eyebrow">${esc(c.category)}</div>
         <h2 class="display">${esc(c.name)}</h2>
-        <div class="meta"><span><b class="num">${c.value}</b> pts</span><span><b class="num">${c.solves}</b> solved</span>
+        <div class="meta"><span><b class="num">${c.value}</b> pts</span><span><b class="num">${c.solves ?? 0}</b> solved</span>
           ${c.max_attempts ? `<span><b class="num">${c.max_attempts}</b> max tries</span>` : ""}</div>
         <div class="desc md">${descHTML(c)}</div>
         ${extra}
@@ -554,7 +554,13 @@
       if (!info) { spawn.hidden = false; run.hidden = true; return; }
       spawn.hidden = true; run.hidden = false;
       const a = $(".swarm-link", panel);
-      a.href = "http://" + info.subdomain; a.textContent = info.subdomain;
+      // Use the scheme/port from the plugin status. Hardcoding http:// and
+      // omitting the port sent players to the host's nginx/CTFd instead of
+      // Traefik's challenge port (e.g. https://<subdomain>:8443/).
+      const scheme = info.scheme || "https";
+      const port = info.port || "8443";
+      a.href = scheme + "://" + info.subdomain + ":" + port + "/";
+      a.textContent = info.subdomain + ":" + port;
       $(".swarm-state", panel).textContent = info.status && info.status !== "running" ? info.status : "";
       const t = $(".swarm-time", panel);
       const tick = () => {
@@ -606,7 +612,7 @@
         input.disabled = btn.disabled = true;
         const c = S.list.find((x) => x.id === S.open);
         if (c && st === "correct") {
-          c.solved_by_me = true; c.solves++; render(c.id);
+          c.solved_by_me = true; c.solves = (c.solves ?? 0) + 1; render(c.id);
           window.DCFX?.play("ok");
           window.DCFX?.warp(cons, 420, 28);
         }
