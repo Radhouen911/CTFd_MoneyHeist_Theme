@@ -175,7 +175,7 @@
       const c = COLORS[i % COLORS.length];
       return `<path class="ln" data-i="${i}" d="${d}" stroke="${c}" style="animation-delay:${i * 80}ms${reduce ? ";animation:none;stroke-dashoffset:0" : ""}"/>`;
     }).join("");
-    const grid = [0, 0.5, 1].map((f) => `<line class="gl" x1="${P}" x2="${W - P}" y1="${Y(max * f)}" y2="${Y(max * f)}"/><text x="${P}" y="${Y(max * f) - 6}">${money(Math.round(max * f))}</text>`).join("");
+    const grid = [0, 0.5, 1].map((f) => `<line class="gl" x1="${P}" x2="${W - P}" y1="${Y(max * f)}" y2="${Y(max * f)}"/><text x="${P}" y="${Y(max * f) - 6}">${fmt(Math.round(max * f))} pts</text>`).join("");
     $("#sb-svg").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Score over time for the top ${series.length}">${grid}${paths}</svg>`;
     $("#sb-legend").innerHTML = series.map((s, i) => `<button type="button" data-i="${i}"><i style="background:${COLORS[i % COLORS.length]}"></i><span>${esc(s.name)}</span></button>`).join("");
     const box = $("#sb-chart"), leg = $("#sb-legend");
