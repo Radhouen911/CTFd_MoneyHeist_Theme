@@ -89,7 +89,7 @@ def main():
         team_ids = {row["id"] for row in visible_teams}
         team_public_id = {row["id"]: index for index, row in enumerate(visible_teams, 1)}
         team_names = {
-            row["id"]: f"Archived crew {index:02d}"
+            row["id"]: row.get("name") or f"Archived crew {index:02d}"
             for index, row in enumerate(visible_teams, 1)
         }
 
@@ -104,7 +104,7 @@ def main():
             key=lambda row: row["id"],
         )
         user_names = {
-            row["id"]: f"Archived member {index:03d}"
+            row["id"]: row.get("name") or f"Archived member {index:03d}"
             for index, row in enumerate(source_visible_users, 1)
         }
         user_public_id = {

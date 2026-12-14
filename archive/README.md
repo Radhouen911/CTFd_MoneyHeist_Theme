@@ -14,6 +14,6 @@ To render the site pages from the existing Jinja templates (requires Jinja2):
 python archive\build_site.py
 ```
 
-The public snapshot omits hidden/banned teams, hidden member profiles, admin accounts, hidden challenges, flags, credentials, and activity telemetry. Names are replaced with archive aliases. Only handouts attached to visible challenges are copied into `archive/downloads/`.
+The public snapshot omits hidden/banned teams and members, admin accounts, hidden challenges, flags, credentials, and activity telemetry. Original display names are preserved for the remaining visible teams and members. Only handouts attached to visible challenges are copied into `archive/downloads/`.
 
 The scoreboard switches between teams and members. Team brackets and member audiences filter those standings and directories; challenge modules filter the jobs list. The archive has no logins, submissions, or live scoring.
