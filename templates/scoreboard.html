@@ -6,9 +6,9 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <div class="eyebrow">Live from the Mint</div>
+      <div class="eyebrow">{{ 'Final snapshot // read only' if archive else 'Live from the Mint' }}</div>
       <h1 class="display" style="margin-top:14px">The Crew</h1>
-      <p>Every point is &euro;10,000 printed. Top ten in detail, everyone else in a dense list. Refreshes every thirty seconds.</p>
+      <p>{% if archive %}Final archived standings. Hidden and banned crews are not shown.{% else %}Every point is &euro;10,000 printed. Top ten in detail, everyone else in a dense list. Refreshes every thirty seconds.{% endif %}</p>
       <div class="mint"><span>Printed so far</span><b class="num" id="mint-total">&euro; 0</b></div>
     </div>
   </div>

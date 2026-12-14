@@ -12,6 +12,7 @@
 
   const ROOT = D.root || "";
   async function api(path, opts = {}) {
+    if (D.archive === "true") return window.DC_ARCHIVE.api(path, opts);
     try {
       const res = await fetch(ROOT + "/api/v1" + path, {
         credentials: "same-origin",
@@ -77,6 +78,7 @@
   (function clock() {
     const val = $("#clock-val"), label = $("#clock-label");
     if (!val) return;
+    if (D.archive === "true") { label.textContent = "Status"; val.textContent = "ARCHIVED"; return; }
     const start = +D.start || 0, end = +D.end || 0;
     if (!start && !end) { label.textContent = "Schedule"; val.textContent = "UNTIMED"; return; }
     const tick = () => {
@@ -523,7 +525,13 @@
       });
       const solved = S.list.find((x) => x.id === id)?.solved_by_me;
       const noFlag = c.type === "secure_coding";
-      prompt.hidden = noFlag;
+      prompt.hidden = noFlag || D.archive === "true";
+      if (D.archive === "true") {
+        const note = document.createElement("div");
+        note.className = "state";
+        note.innerHTML = "<h3>Archived job</h3><p>This event is over. Challenge files are available for reference; submissions are disabled.</p>";
+        body.appendChild(note);
+      }
       swarmInit();
       const input = $("input", cons), btn = $(".btn", cons);
       input.disabled = btn.disabled = !!solved;

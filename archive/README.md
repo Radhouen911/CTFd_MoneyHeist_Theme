@@ -1,14 +1,19 @@
-# Public CTFd Archive
+# Static CTFd Theme Archive
 
-`ctuc-archive-anonymized.zip` is a CTFd export prepared for public archival.
+GitHub Pages serves the existing theme, rendered from the Jinja templates in `templates/` and styled by the existing files in `static/`. The archive is read-only and does not require a running CTFd instance.
 
-- Challenge, flag, and solve records are retained.
-- User and team names are pseudonymized; emails, affiliations, locations, websites, OAuth IDs, and stored credentials are removed or replaced.
-- Admin privileges are removed. Admin profiles needed to preserve solve or team-captain references become ordinary users; unreferenced admin profiles are omitted.
-- Tokens, submissions, tracking, unlock, Warden activity, and notifications are excluded.
-- Mail settings and registration credentials are cleared.
-- Hidden user and team profile flags are preserved.
+To rebuild the snapshot data and public handouts from a CTFd export ZIP:
 
-The original account passwords cannot be used. Reset or create an administrator account before operating an imported instance. Challenge flags remain in the export, so do not use it to run an active competition.
+```powershell
+python archive\build_snapshot.py --export path\to\ctfd-export.zip
+```
 
-Challenge descriptions and uploaded challenge files are retained as-is; review them for identifying or otherwise private content before making the repository public.
+To render the site pages from the existing Jinja templates (requires Jinja2):
+
+```powershell
+python archive\build_site.py
+```
+
+The public snapshot omits hidden/banned teams, hidden member profiles, admin accounts, hidden challenges, flags, credentials, and activity telemetry. Names are replaced with archive aliases. Only handouts attached to visible challenges are copied into `archive/downloads/`.
+
+The archive has no logins, submissions, or live scoring.

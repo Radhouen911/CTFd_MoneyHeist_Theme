@@ -22,6 +22,7 @@
   <script type="text/javascript">
     window.init = {
       'urlRoot': "{{ request.script_root }}",
+      'archive': {{ archive | default(false) | tojson }},
       'csrfNonce': "{{ Session.nonce }}",
       'userMode': "{{ Configs.user_mode }}",
       'userId': {{ Session.id }},
@@ -41,6 +42,7 @@
   data-page="{% block page %}{% endblock %}"
   data-root="{{ request.script_root }}"
   data-nonce="{{ Session.nonce }}"
+  data-archive="{{ 'true' if archive else 'false' }}"
   data-authed="{{ 'true' if authed() else 'false' }}"
   data-start="{{ Configs.start or '' }}"
   data-end="{{ Configs.end or '' }}">
@@ -81,7 +83,9 @@
         <div class="tool-music" id="music-tool" data-src="{{ url_for('views.themes_beta', path='assets/opening_lacasa.mp4', v=DC_V) }}"><button class="tool" id="music-toggle" type="button" aria-pressed="false" aria-label="Music"><i></i><span>MUSIC</span></button><label class="mvol"><span class="sr">Music volume</span><input id="music-vol" type="range" min="0" max="100" step="1" value="50"></label></div>
         <button class="tool" id="sfx-toggle" type="button" aria-pressed="true" aria-label="Sound effects"><i></i><span>SFX</span></button>
 
-        {% if authed() %}
+        {% if archive %}
+          <span class="tool archive-label">ARCHIVE</span>
+        {% elif authed() %}
           <div class="menu">
             <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel">
               <i class="dot" id="unread-dot" hidden></i><b>{{ User.name }}</b><span class="caret" aria-hidden="true">&#9662;</span>
@@ -119,6 +123,7 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="{{ url_for('views.themes_beta', path='js/dc-fx.js', v=DC_V) }}" defer></script>
+  {% if archive %}<script src="/archive/api.js?v={{ DC_V }}" defer></script>{% endif %}
   <script src="{{ url_for('views.themes_beta', path='js/dc.js', v=DC_V) }}" defer></script>
   <script src="{{ url_for('views.themes_beta', path='js/dc-board.js', v=DC_V) }}" defer></script>
   <script src="{{ url_for('views.themes_beta', path='js/dc-pages.js', v=DC_V) }}" defer></script>

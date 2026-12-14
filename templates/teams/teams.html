@@ -15,6 +15,11 @@
     <p class="dim">Teams with <strong class="acid">{{ field }}</strong> matching <strong class="acid">{{ q }}</strong> &middot; page {{ teams.page }} of {{ teams.pages }}</p>
   {% endif %}
 
+  {% if archive %}
+  <form class="search" role="search">
+    <input class="inp" type="search" data-archive-filter="teams" placeholder="Search archived crews" autocomplete="off">
+  </form>
+  {% else %}
   {% with form = Forms.teams.PublicTeamSearchForm(field=field, q=q) %}
   <form method="get" class="search">
     {{ form.field(class="inp sel") }}
@@ -22,9 +27,10 @@
     <button class="btn" type="submit">Search</button>
   </form>
   {% endwith %}
+  {% endif %}
 
   {% if teams.items %}
-  <table class="ledger">
+  <table class="ledger" {% if archive %}data-archive-table="teams"{% endif %}>
     <thead><tr><th>Gang</th><th>Site</th><th class="hide-sm">Affiliation</th><th class="hide-sm">Country</th></tr></thead>
     <tbody>
       {% for team in teams.items %}

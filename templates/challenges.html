@@ -73,7 +73,7 @@
 <aside class="console" id="console" role="dialog" aria-modal="true" aria-label="Job" aria-hidden="true">
   <div class="console-bar"><span class="cid">job</span><button class="x" type="button" aria-label="Close">ESC</button></div>
   <div class="console-body"></div>
-  <form class="prompt" autocomplete="off">
+  <form class="prompt" autocomplete="off" {% if archive %}hidden{% endif %}>
     <label for="flag">Open the vault</label>
     <div class="prompt-row">
       <span class="chev">&gt;</span>

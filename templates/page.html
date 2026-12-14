@@ -16,12 +16,19 @@
     <h1 class="sr">{{ Configs.ctf_name }}</h1>
     <div class="wordmark"><img src="{{ url_for('views.themes_beta', path='assets/ctuc-logo.png', v=DC_V) }}" alt="CTUC Cybersecurity Tunisian University Championship"></div>
     <dl class="facts">
-      {% if Configs.start %}<div><dt>Starts</dt><dd data-ts="{{ Configs.start }}">{{ Configs.start }}</dd></div>{% endif %}
-      {% if Configs.end %}<div><dt>Ends</dt><dd data-ts="{{ Configs.end }}">{{ Configs.end }}</dd></div>{% endif %}
+      {% if archive %}
+        <div><dt>Status</dt><dd>Archived</dd></div>
+      {% else %}
+        {% if Configs.start %}<div><dt>Starts</dt><dd data-ts="{{ Configs.start }}">{{ Configs.start }}</dd></div>{% endif %}
+        {% if Configs.end %}<div><dt>Ends</dt><dd data-ts="{{ Configs.end }}">{{ Configs.end }}</dd></div>{% endif %}
+      {% endif %}
       {% if ts.get('venue') %}<div><dt>Venue</dt><dd>{{ ts.get('venue') }}</dd></div>{% endif %}
     </dl>
     <div class="hero-cta">
-      {% if authed() %}
+      {% if archive %}
+        <a class="btn" href="{{ url_for('challenges.listing') }}">Browse the jobs <span class="arrow">&rarr;</span></a>
+        <a class="btn ghost" href="{{ url_for('scoreboard.listing') }}">Final standings</a>
+      {% elif authed() %}
         <a class="btn" href="{{ url_for('challenges.listing') }}">Start the heist <span class="arrow">&rarr;</span></a>
         <a class="btn ghost" href="{{ url_for('scoreboard.listing') }}">The Crew</a>
       {% else %}
@@ -30,8 +37,8 @@
       {% endif %}
     </div>
     <div class="clock">
-      <div class="clock-label" id="clock-label">Schedule</div>
-      <div class="clock-val num" id="clock-val">--</div>
+      <div class="clock-label" id="clock-label">{{ 'Status' if archive else 'Schedule' }}</div>
+      <div class="clock-val num" id="clock-val">{{ 'ARCHIVED' if archive else '--' }}</div>
     </div>
   </div>
   <div class="hero2-art" id="hero-art"><div class="flip"><img class="face a" src="{{ url_for('views.themes_beta', path='assets/angel.webp', v=DC_V) }}" alt="" fetchpriority="high"><img class="face b" src="{{ url_for('views.themes_beta', path='assets/angel2.webp', v=DC_V) }}" alt="" loading="lazy"></div></div>
@@ -41,8 +48,12 @@
 <section class="about" id="about"><div class="about-in"><h2>About</h2>
   {% if stock %}
   <article class="prose">
-    <p>The Cybersecurity Tunisian University Championship is a Capture the Flag competition for university students, planned like a heist. Each gang takes on jobs across several floors, cracks the vaults by finding flags, and earns the points that decide its place in The Crew ranking.</p>
+    <p>The Cybersecurity Tunisian University Championship is a Capture the Flag competition for university students, planned like a heist. Each gang took on jobs across several floors, cracked the vaults by finding flags, and earned the points that decided its place in The Crew ranking.</p>
+    {% if archive %}
+    <p>The event is over. This read-only archive preserves the public challenge files, final standings, and solve history. Names appear as archive aliases.</p>
+    {% else %}
     <p>Join a gang, read the plan, then open the vaults when the clock starts. Nobody uses a real name.</p>
+    {% endif %}
   </article>
   {% else %}
   <article class="prose">{{ content | safe }}</article>
@@ -52,7 +63,7 @@
 <section class="home-grid" aria-label="Overview">
   <div class="hp"><h2>The Crew <a href="{{ url_for('scoreboard.listing') }}">all &rarr;</a></h2><ol id="home-lb"><li class="empty">loading...</li></ol></div>
   <div class="hp"><h2>Jobs <a href="{{ url_for('challenges.listing') }}">open &rarr;</a></h2><ul id="home-ch"><li class="empty">loading...</li></ul></div>
-  <div class="hp"><h2>Radio from the Professor <a href="{{ url_for('views.notifications') }}">all &rarr;</a></h2><div id="home-nt"><div class="note"><span>loading...</span></div></div></div>
+  {% if not archive %}<div class="hp"><h2>Radio from the Professor <a href="{{ url_for('views.notifications') }}">all &rarr;</a></h2><div id="home-nt"><div class="note"><span>loading...</span></div></div></div>{% endif %}
 </section>
 {% else %}
 <div class="page">
