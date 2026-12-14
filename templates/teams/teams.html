@@ -29,15 +29,30 @@
   {% endwith %}
   {% endif %}
 
+  {% if archive and archive_brackets %}
+  <nav class="districts archive-filters" data-archive-cohort-filter="teams" aria-label="Filter teams by bracket">
+    <button class="district" type="button" data-cohort="all" aria-pressed="true"><span>All teams</span><span class="num" data-cohort-count></span></button>
+    {% for bracket in archive_brackets %}
+    <button class="district" type="button" data-cohort="{{ bracket.id }}" aria-pressed="false"><span>{{ bracket.name }}</span><span class="num" data-cohort-count></span></button>
+    {% endfor %}
+    <button class="district" type="button" data-cohort="unassigned" aria-pressed="false"><span>Unassigned</span><span class="num" data-cohort-count></span></button>
+  </nav>
+  {% endif %}
+
   {% if teams.items %}
   <table class="ledger" {% if archive %}data-archive-table="teams"{% endif %}>
     <thead><tr><th>Gang</th><th>Site</th><th class="hide-sm">Affiliation</th><th class="hide-sm">Country</th></tr></thead>
     <tbody>
       {% for team in teams.items %}
-      <tr style="--i:{{ loop.index0 }}">
+      <tr style="--i:{{ loop.index0 }}" {% if archive %}data-cohort-ids="{{ team.bracket_id if team.bracket_id else '' }}"{% endif %}>
         <td>
           {% if scores_visible() %}<a href="{{ url_for('teams.public', team_id=team.id) }}">{{ team.name | truncate(50) }}</a>{% else %}{{ team.name | truncate(50) }}{% endif %}
           {% if team.bracket_id %}<span class="pill">{{ team.bracket.name }}</span>{% endif %}
+          {% if archive and team.members %}
+          <div class="directory-members">
+            {% for member in team.members %}<a href="{{ url_for('users.public', user_id=member.id) }}">{{ member.name }}</a>{% endfor %}
+          </div>
+          {% endif %}
           {% if team.oauth_id %}<a class="pill" href="https://majorleaguecyber.org/t/{{ team.name }}">Official</a>{% endif %}
         </td>
         <td>{% if team.website and (team.website.startswith('http://') or team.website.startswith('https://')) %}<a class="acid" href="{{ team.website }}" target="_blank" rel="noopener noreferrer">link</a>{% endif %}</td>

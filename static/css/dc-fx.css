@@ -682,3 +682,16 @@ button.lrow:hover { background: var(--hot-dim); border-left-color: var(--hot); }
 /* The Crew: bracket filter tabs (same look as the job categories) */
 .sb-brackets { margin: 0 0 22px; }
 .sb-brackets .district { cursor: pointer; }
+.sb-mode { flex: none; }
+.archive-filters { position: static; flex-direction: row; flex-wrap: wrap; margin: 0 0 18px; }
+.archive-filters .district { min-width: 0; cursor: pointer; border: 1px solid var(--line-2); padding: 8px 12px; }
+.archive-filters .district:hover, .archive-filters .district[aria-pressed="true"] { padding: 8px 12px; }
+.directory-members { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: 11px; }
+.directory-members a, .crew-roster a { color: var(--dim); }
+.directory-members a:hover, .crew-roster a:hover { color: var(--cyan); }
+.crew-roster { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font: 10px/1.5 var(--f-mono); color: var(--dim); }
+.crew-roster a { font: inherit !important; letter-spacing: 0 !important; text-transform: none !important; }
+.crow { min-height: 42px; height: auto; padding: 5px 0; }
+.crow .nm { display: block; overflow: visible; text-overflow: clip; white-space: normal; }
+.crow .nm > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crow .crew-roster { gap: 2px 7px; margin-top: 2px; }

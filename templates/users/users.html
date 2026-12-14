@@ -29,16 +29,27 @@
   {% endwith %}
   {% endif %}
 
+  {% if archive and archive_audiences %}
+  <nav class="districts archive-filters" data-archive-cohort-filter="members" aria-label="Filter members by audience">
+    <button class="district" type="button" data-cohort="all" aria-pressed="true"><span>All members</span><span class="num" data-cohort-count></span></button>
+    {% for audience in archive_audiences %}
+    <button class="district" type="button" data-cohort="{{ audience.id }}" aria-pressed="false"><span>{{ audience.name }}</span><span class="num" data-cohort-count></span></button>
+    {% endfor %}
+    <button class="district" type="button" data-cohort="unassigned" aria-pressed="false"><span>Unassigned</span><span class="num" data-cohort-count></span></button>
+  </nav>
+  {% endif %}
+
   {% if users.items %}
   <table class="ledger" {% if archive %}data-archive-table="members"{% endif %}>
     <thead><tr><th>User</th><th>Site</th><th class="hide-sm">Affiliation</th><th class="hide-sm">Country</th></tr></thead>
     <tbody>
       {% for user in users.items %}
-      <tr style="--i:{{ loop.index0 }}">
+      <tr style="--i:{{ loop.index0 }}" {% if archive %}data-cohort-ids="{{ user.audience_ids | join(',') }}"{% endif %}>
         <td>
           {% if scores_visible() %}<a href="{{ url_for('users.public', user_id=user.id) }}">{{ user.name | truncate(50) }}</a>{% else %}{{ user.name | truncate(50) }}{% endif %}
           {% if archive and user.team_name %}<span class="pill">{{ user.team_name }}</span>{% endif %}
-          {% if user.bracket_id %}<span class="pill">{{ user.bracket.name }}</span>{% endif %}
+          {% if archive %}{% for audience in user.audiences %}<span class="pill">{{ audience.name }}</span>{% endfor %}
+          {% elif user.bracket_id %}<span class="pill">{{ user.bracket.name }}</span>{% endif %}
           {% if user.oauth_id %}<a class="pill" href="https://majorleaguecyber.org/u/{{ user.name }}">Official</a>{% endif %}
         </td>
         <td>{% if user.website and (user.website.startswith('http://') or user.website.startswith('https://')) %}<a class="acid" href="{{ user.website }}" target="_blank" rel="noopener noreferrer">link</a>{% endif %}</td>

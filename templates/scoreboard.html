@@ -23,6 +23,10 @@
   </details>
 
   <div class="sb-tools" role="search">
+    <div class="seg sb-mode" id="sb-mode" role="group" aria-label="Scoreboard view">
+      <button type="button" data-score-mode="teams" aria-pressed="{{ 'true' if Configs.user_mode == 'teams' else 'false' }}">Teams</button>
+      <button type="button" data-score-mode="users" aria-pressed="{{ 'true' if Configs.user_mode != 'teams' else 'false' }}">Members</button>
+    </div>
     <label class="find"><b aria-hidden="true">&gt;</b><span class="sr">Search standings</span><input id="sb-q" type="search" placeholder="search name" autocomplete="off" spellcheck="false"></label>
     <button class="chip" id="sb-me" type="button" hidden>Jump to me</button>
     <span class="count num" id="sb-count" aria-live="polite"></span>

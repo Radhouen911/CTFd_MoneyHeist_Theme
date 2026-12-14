@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render the existing CTFd Jinja theme as read-only GitHub Pages HTML."""
 
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -25,7 +26,9 @@ def objectify(data):
 
 def route(endpoint, **values):
     if endpoint == "views.themes_beta":
-        return f"/static/{values['path']}"
+        asset = f"/static/{values['path']}"
+        version = values.get("v")
+        return f"{asset}?v={version}" if version else asset
     if endpoint in {"views.static_html"}:
         return "/"
     routes = {
@@ -80,6 +83,27 @@ def main():
     if not DATA_FILE.is_file():
         raise SystemExit("archive/data.json is missing; build it with archive/build_snapshot.py first.")
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    asset_paths = (
+        "static/css/dc.css",
+        "static/css/dc-fx.css",
+        "static/css/dc-pages.css",
+        "static/js/dc-fx.js",
+        "static/js/dc.js",
+        "static/js/dc-board.js",
+        "static/js/dc-pages.js",
+        "static/js/dc-home.js",
+        "archive/api.js",
+        "archive/data.json",
+    )
+    asset_hash = hashlib.sha256()
+    for asset_path in asset_paths:
+        asset_hash.update(asset_path.encode("utf-8"))
+        asset_hash.update(b"\0")
+        asset_hash.update((ROOT / asset_path).read_bytes())
+        asset_hash.update(b"\0")
+    asset_version = asset_hash.hexdigest()[:12]
+    brackets = {row["id"]: objectify(row) for row in data.get("brackets", [])}
+    audiences = {row["id"]: objectify(row) for row in data.get("audiences", [])}
     env = Environment(
         loader=FileSystemLoader(TEMPLATES),
         autoescape=select_autoescape(("html", "xml")),
@@ -115,6 +139,9 @@ def main():
     )
     common = {
         "archive": True,
+        "archive_assets_version": asset_version,
+        "archive_brackets": list(brackets.values()),
+        "archive_audiences": list(audiences.values()),
         "Configs": configs,
         "Session": SimpleNamespace(id=0, nonce=""),
         "User": SimpleNamespace(name=None, email=None, verified=False),
@@ -154,7 +181,10 @@ def main():
         member.team_id = member_data.get("teamId")
         member.team_name = member_data.get("team", "")
         member.team = SimpleNamespace(name=member.team_name) if member.team_name else None
-        member.bracket_id = None
+        member.bracket_id = member_data.get("bracketId")
+        member.bracket = brackets.get(member.bracket_id)
+        member.audience_ids = member_data.get("audienceIds", [])
+        member.audiences = [audiences[audience_id] for audience_id in member.audience_ids if audience_id in audiences]
         member.oauth_id = None
         member.website = None
         member.affiliation = None
@@ -168,7 +198,10 @@ def main():
     member_by_id = {member.id: member for member in members}
     for team_data in data["teams"]:
         team = objectify(team_data)
-        team.bracket_id = None
+        team.bracket_id = team_data.get("bracketId")
+        team.bracket = brackets.get(team.bracket_id)
+        team.audience_ids = team_data.get("audienceIds", [])
+        team.audiences = [audiences[audience_id] for audience_id in team.audience_ids if audience_id in audiences]
         team.oauth_id = None
         team.website = None
         team.affiliation = None
@@ -184,7 +217,8 @@ def main():
                         id=member.id,
                         name=member.name,
                         score=member.score,
-                        bracket_id=None,
+                        bracket_id=member.bracket_id,
+                        bracket=member.bracket,
                     )
                 )
         team.solves = solve_objects(team_data.get("solveRecords", []))

@@ -9,11 +9,10 @@
   const $q = $("#sb-q"), $count = $("#sb-count"), $more = $("#sb-more"), $me = $("#sb-me"), $you = $("#you-bar");
   const $ladder = $("#ladder"), $crows = $("#crows"), $sent = $("#sentinel");
   const init = window.init || {};
-  const teams = init.userMode === "teams";
-  const myId = teams ? init.teamId : init.userId;
   const CHUNK = 150, TOP = 10;
-  const S = { all: [], rows: [], view: [], shown: CHUNK, q: "", max: 1, lastPos: null, myIdx: -1, brackets: [], bracket: null };
+  const S = { mode: init.userMode === "teams" ? "teams" : "users", all: [], rows: [], view: [], shown: CHUNK, q: "", max: 1, lastPos: null, myIdx: -1, brackets: [], bracket: null };
   const $br = $("#sb-brackets");
+  const $mode = $("#sb-mode");
   const store = window.DCFX?.store;
   let timer, io;
 
@@ -22,9 +21,27 @@
   const EUR = 10000;
   const money = (n) => "\u20ac " + (Number(n) * EUR).toLocaleString("en-US");
   const cash = (r) => `<span class="cash num">${money(r.score)}</span>`;
-  const noun = teams ? "teams" : "users";
+  const noun = () => S.mode === "teams" ? "teams" : "members";
   const brk = (r) => (r.bracket_name ? `<span class="br">${esc(r.bracket_name)}</span>` : "");
-  const isMe = (r) => !!myId && String(r.account_id) === String(myId);
+  const groupIds = (r) => S.mode === "teams"
+    ? (r.bracket_id == null ? [] : [String(r.bracket_id)])
+    : (r.audience_ids || []).map(String);
+  const inGroup = (r, id) => id === null || (id === "unassigned" ? !groupIds(r).length : groupIds(r).includes(String(id)));
+  const isMe = (r) => {
+    const myId = S.mode === "teams" ? init.teamId : init.userId;
+    return !!myId && String(r.account_id) === String(myId);
+  };
+  const roster = (r) => {
+    if (S.mode === "teams") {
+      const members = r.members || [];
+      return `<div class="crew-roster">${members.length
+        ? members.map((member) => `<a href="${esc(member.account_url)}">${esc(member.name)}</a>`).join("")
+        : "No public members listed"}</div>`;
+    }
+    return r.team_name
+      ? `<div class="crew-roster"><a href="/teams/${esc(r.team_id)}/">${esc(r.team_name)}</a></div>`
+      : '<div class="crew-roster">No crew assignment</div>';
+  };
   const w = (r) => (r.score / S.max).toFixed(3);
   const hl = (name) => {
     if (!S.q) return esc(name);
@@ -35,15 +52,15 @@
 
   const podium = (r, i) => `<div class="rung top r${i + 1} ${isMe(r) ? "me" : ""}" data-id="${esc(r.account_id)}" style="--i:${i}">
       <div class="rank num">${pad(r.pos)}</div>
-      <div class="who"><a href="${esc(r.account_url || "#")}">${hl(r.name)}</a>${brk(r)}<div class="trace"><i data-w="${w(r)}"></i></div></div>
+      <div class="who"><a href="${esc(r.account_url || "#")}">${hl(r.name)}</a>${brk(r)}${roster(r)}<div class="trace"><i data-w="${w(r)}"></i></div></div>
       <div class="pts num">${fmt(r.score)}${cash(r)}</div></div>`;
   const mid = (r, i) => `<div class="rung mid ${isMe(r) ? "me" : ""}" data-id="${esc(r.account_id)}" style="--i:${i}">
       <div class="rank num">${pad(r.pos)}</div>
-      <div class="who"><a href="${esc(r.account_url || "#")}">${hl(r.name)}</a>${brk(r)}<div class="trace"><i data-w="${w(r)}"></i></div></div>
+      <div class="who"><a href="${esc(r.account_url || "#")}">${hl(r.name)}</a>${brk(r)}${roster(r)}<div class="trace"><i data-w="${w(r)}"></i></div></div>
       <div class="pts num">${fmt(r.score)}${cash(r)}</div></div>`;
   const crow = (r) => `<div class="crow ${isMe(r) ? "me" : ""}" data-id="${esc(r.account_id)}">
       <span class="rk num">${r.pos}</span>
-      <span class="nm"><a href="${esc(r.account_url || "#")}">${hl(r.name)}</a>${brk(r)}</span>
+      <span class="nm"><span><a href="${esc(r.account_url || "#")}">${hl(r.name)}</a>${brk(r)}</span>${roster(r)}</span>
       <span class="mt"><i style="transform:scaleX(${w(r)})"></i></span>
       <span class="pt num">${fmt(r.score)}<small class="cash-s">${money(r.score)}</small></span></div>`;
 
@@ -54,7 +71,10 @@
 
   function render() {
     const q = S.q.trim().toLowerCase();
-    S.view = q ? S.rows.filter((r) => r.name.toLowerCase().includes(q)) : S.rows;
+    S.view = q ? S.rows.filter((r) =>
+      r.name.toLowerCase().includes(q) ||
+      (r.team_name || "").toLowerCase().includes(q) ||
+      (r.members || []).some((member) => member.name.toLowerCase().includes(q))) : S.rows;
     if (q && !S.view.length) return empty("No match", `Nobody in The Crew matches "${S.q}".`);
     const tiered = !q;
     const head = tiered ? S.view.slice(0, TOP) : [];
@@ -65,10 +85,11 @@
     $crows.innerHTML = slice.map(crow).join("");
     $more.hidden = slice.length >= rest.length;
     $more.textContent = `Load more (${fmt(rest.length - slice.length)} left)`;
-    $count.textContent = q ? `${fmt(S.view.length)} of ${fmt(S.rows.length)} ${noun}` : `${fmt(S.rows.length)} ${noun}`;
+    $count.textContent = q ? `${fmt(S.view.length)} of ${fmt(S.rows.length)} ${noun()}` : `${fmt(S.rows.length)} ${noun()}`;
   }
 
   function updateMe() {
+    const myId = S.mode === "teams" ? init.teamId : init.userId;
     S.myIdx = myId ? S.rows.findIndex(isMe) : -1;
     $me.hidden = S.myIdx < 0;
     if (S.myIdx < 0 || S.rows.length <= TOP) { $you.hidden = true; return; }
@@ -98,7 +119,7 @@
 
   async function load(first) {
     if (first) $ladder.innerHTML = Array.from({ length: 6 }, () => '<div class="skel" style="height:72px;margin-top:10px"></div>').join("");
-    const r = await api("/scoreboard");
+    const r = await api("/scoreboard?type=" + S.mode);
     if (!r.success) return empty("Feed offline", r.status === 403 ? "The scoreboard is hidden right now." : "Could not reach the scoreboard.", "err");
     S.all = (r.data || []).filter((x) => x && x.name != null);
     apply();
@@ -107,34 +128,38 @@
   /* brackets: CTFd's own competition brackets (users or teams, matching the CTF mode).
      Picking one filters the standings, re-ranks inside the bracket and redraws the chart. */
   async function loadBrackets() {
-    const r = await api("/brackets?type=" + (teams ? "teams" : "users"));
-    S.brackets = r.success ? (r.data || []).filter((b) => b && b.type === (teams ? "teams" : "users")) : [];
-    const saved = Number(store?.get("dc.sb.bracket", "") || 0);
-    // no "All" view: always show one bracket (the remembered one, else the first)
-    S.bracket = S.brackets.some((b) => b.id === saved) ? saved : (S.brackets[0]?.id ?? null);
+    const r = await api("/brackets?type=" + S.mode);
+    S.brackets = r.success ? (r.data || []).filter((b) => b && b.type === S.mode) : [];
+    const saved = String(store?.get("dc.sb.bracket." + S.mode, "") || "");
+    S.bracket = saved === "unassigned" || S.brackets.some((b) => String(b.id) === saved)
+      ? (saved === "unassigned" ? saved : Number(saved))
+      : null;
   }
 
   function tabs() {
     if (!S.brackets.length) { $br.hidden = true; return; }
     const total = S.all.length;
+    const unassigned = S.all.filter((row) => !groupIds(row).length).length;
     const tab = (id, name, n) => `<button class="district" type="button" aria-pressed="${S.bracket === id}" data-br="${id ?? ""}">
       <span>${esc(name)}</span><span class="num">${pad(n)}</span>
       <span class="bar"><i style="--p:${total ? n / total : 0}"></i></span></button>`;
-    $br.innerHTML = S.brackets.map((b) => tab(b.id, b.name, S.all.filter((x) => x.bracket_id === b.id).length)).join("");
+    $br.setAttribute("aria-label", S.mode === "teams" ? "Filter teams by bracket" : "Filter members by audience");
+    $br.innerHTML = tab(null, "All " + noun(), total) +
+      S.brackets.map((b) => tab(b.id, b.name, S.all.filter((row) => inGroup(row, b.id)).length)).join("") +
+      (unassigned ? tab("unassigned", "Unassigned", unassigned) : "");
     $br.hidden = false;
   }
 
   function apply() {
     tabs();
     const mint = document.getElementById("mint-total");
-    const inB = S.bracket ? S.all.filter((x) => x.bracket_id === S.bracket) : S.all;
-    // inside a bracket, ranks restart at 1 (like the core theme)
-    S.rows = S.bracket ? inB.map((x, i) => ({ ...x, pos: i + 1 })) : inB;
+    const inB = S.all.filter((row) => inGroup(row, S.bracket));
+    S.rows = S.bracket === null ? inB : inB.map((row, i) => ({ ...row, pos: i + 1 }));
     if (mint) mint.textContent = money(S.rows.reduce((a, x) => a + Math.max(0, x.score), 0));
     if (!S.all.length) return empty("No signal yet", "Nobody has scored. The first vault is still shut.");
     if (!S.rows.length) {
       const b = S.brackets.find((x) => x.id === S.bracket);
-      return empty("No signal yet", `Nobody in ${b ? b.name : "this bracket"} has scored yet.`);
+      return empty("No signal yet", `Nobody in ${b ? b.name : "this cohort"} has scored yet.`);
     }
     S.max = Math.max(1, ...S.rows.map((x) => x.score));
     updateMe(); render();
@@ -142,10 +167,10 @@
 
   $br.addEventListener("click", (e) => {
     const b = e.target.closest("[data-br]"); if (!b) return;
-    const id = b.dataset.br ? Number(b.dataset.br) : null;
+    const id = b.dataset.br === "" ? null : b.dataset.br === "unassigned" ? "unassigned" : Number(b.dataset.br);
     if (id === S.bracket) return;
     S.bracket = id; S.shown = CHUNK; S.lastPos = null;
-    store?.set("dc.sb.bracket", id ?? "");
+    store?.set("dc.sb.bracket." + S.mode, id ?? "");
     window.DCFX?.play("click");
     apply(); chart();
   });
@@ -154,8 +179,11 @@
   const COLORS = ["#a855f7", "#48ddf5", "#647bff", "#f28ddc", "#f5e9a8", "#7ee0c3", "#ff9d6c", "#b6c2ff", "#c9a2ff", "#8fd8e8"];
   async function chart() {
     const want = S.bracket;
-    const r = await api("/scoreboard/top/10" + (want ? "?bracket_id=" + want : ""));
-    if (want !== S.bracket) return; // the bracket changed while this was loading
+    const wantMode = S.mode;
+    const params = new URLSearchParams({ type: S.mode });
+    if (want !== null) params.set("bracket_id", String(want));
+    const r = await api("/scoreboard/top/10?" + params.toString());
+    if (want !== S.bracket || wantMode !== S.mode) return;
     const box0 = $("#sb-chart");
     if (!r.success || !r.data) { box0.hidden = true; return; }
     const series = Object.values(r.data).map((a) => ({
@@ -193,6 +221,18 @@
   $more.addEventListener("click", () => { S.shown += CHUNK * 2; render(); });
   $me.addEventListener("click", locate);
   $("#you-go").addEventListener("click", locate);
+  $mode?.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-score-mode]");
+    if (!button || button.dataset.scoreMode === S.mode) return;
+    S.mode = button.dataset.scoreMode;
+    $mode.querySelectorAll("[data-score-mode]").forEach((item) => {
+      item.setAttribute("aria-pressed", String(item === button));
+    });
+    S.q = ""; $q.value = ""; S.shown = CHUNK; S.lastPos = null;
+    await loadBrackets();
+    await load(true);
+    chart();
+  });
   if ("IntersectionObserver" in window) {
     io = new IntersectionObserver((en) => { if (en[0].isIntersecting && !$more.hidden) { S.shown += CHUNK; render(); } }, { rootMargin: "400px" });
     io.observe($sent);

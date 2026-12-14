@@ -75,6 +75,11 @@ def main():
         source_solves = rows_from_zip(archive, "solves")
         source_awards = rows_from_zip(archive, "awards")
         source_files = rows_from_zip(archive, "files")
+        source_brackets = rows_from_zip(archive, "brackets")
+        source_audiences = rows_from_zip(archive, "audiences")
+        source_audience_members = rows_from_zip(archive, "audience_members")
+        source_modules = rows_from_zip(archive, "modules")
+        source_module_audience_access = rows_from_zip(archive, "module_audience_access")
         submissions = rows_from_zip(archive, "submissions")
 
         visible_teams = sorted(
@@ -105,6 +110,36 @@ def main():
         user_public_id = {
             row["id"]: index for index, row in enumerate(source_visible_users, 1)
         }
+
+        brackets_by_id = {
+            row["id"]: row
+            for row in source_brackets
+            if row.get("type") == "teams"
+        }
+        audiences_by_id = {row["id"]: row for row in source_audiences}
+        modules_by_id = {row["id"]: row for row in source_modules}
+        module_audiences = defaultdict(set)
+        for row in source_module_audience_access:
+            if row.get("module_id") in modules_by_id and row.get("audience_id") in audiences_by_id:
+                module_audiences[row["module_id"]].add(row["audience_id"])
+
+        audience_ids_by_team = defaultdict(set)
+        audience_ids_by_user = defaultdict(set)
+        for row in source_audience_members:
+            audience_id = row.get("audience_id")
+            if audience_id not in audiences_by_id:
+                continue
+            if row.get("team_id") in team_ids:
+                audience_ids_by_team[row["team_id"]].add(audience_id)
+            if row.get("user_id") in user_public_id:
+                audience_ids_by_user[row["user_id"]].add(audience_id)
+
+        def audience_names(ids):
+            return [
+                audiences_by_id[audience_id]["name"]
+                for audience_id in sorted(ids)
+                if audiences_by_id[audience_id].get("name")
+            ]
 
         visible_challenges = sorted(
             (row for row in source_challenges if row.get("state") == "visible"),
@@ -204,14 +239,23 @@ def main():
 
         public_team_members = defaultdict(list)
         public_members = []
+        public_team_brackets = {
+            team_id: source.get("bracket_id") if source.get("bracket_id") in brackets_by_id else None
+            for team_id, source in ((row["id"], row) for row in visible_teams)
+        }
         for user in source_visible_users:
             team_id = user.get("team_id")
             team_name = team_names.get(team_id, "")
+            member_audiences = audience_ids_by_user[user["id"]] | audience_ids_by_team[team_id]
+            bracket_id = public_team_brackets.get(team_id)
             public_members.append({
                 "id": user_public_id[user["id"]],
                 "name": user_names[user["id"]],
                 "teamId": team_public_id.get(team_id),
                 "team": team_name,
+                "bracketId": bracket_id,
+                "audienceIds": sorted(member_audiences),
+                "audiences": audience_names(member_audiences),
                 "score": user_scores[user["id"]],
                 "solves": user_solve_counts[user["id"]],
                 "solveRecords": sorted(solves_by_user[user["id"]], key=lambda row: row["date"]),
@@ -221,6 +265,7 @@ def main():
                     "id": user_public_id[user["id"]],
                     "name": user_names[user["id"]],
                     "score": user_scores[user["id"]],
+                    "audienceIds": sorted(member_audiences),
                 })
 
         scored_ids = teams_with_scoring_events
@@ -231,6 +276,8 @@ def main():
                 "name": team_names[team_id],
                 "score": team_scores[team_id],
                 "solves": team_solve_counts[team_id],
+                "bracketId": public_team_brackets[team_id],
+                "audienceIds": sorted(audience_ids_by_team[team_id]),
                 "members": sorted(public_team_members[team_id], key=lambda row: row["name"]),
                 "memberCount": len(public_team_members[team_id]),
                 "solveRecords": sorted(solves_by_team[team_id], key=lambda row: row["date"]),
@@ -253,6 +300,8 @@ def main():
                 "name": team_names[source["id"]],
                 "score": row["score"] if row else 0,
                 "solves": team_solve_counts[source["id"]],
+                "bracketId": public_team_brackets[source["id"]],
+                "audienceIds": sorted(audience_ids_by_team[source["id"]]),
                 "members": sorted(public_team_members[source["id"]], key=lambda row: row["name"]),
                 "memberCount": len(public_team_members[source["id"]]),
                 "solveRecords": sorted(solves_by_team[source["id"]], key=lambda row: row["date"]),
@@ -292,10 +341,15 @@ def main():
             category = str(challenge.get("category") or "Uncategorised")
             category_key = category.casefold()
             category_names.setdefault(category_key, category)
+            module = modules_by_id.get(challenge.get("module_id"))
+            module_audience_ids = sorted(module_audiences[module["id"]]) if module else []
             challenges.append({
                 "id": challenge_public_id[challenge["id"]],
                 "name": challenge.get("name") or "Untitled job",
                 "category": category_names[category_key],
+                "moduleId": module["id"] if module else None,
+                "moduleName": module.get("name") if module else None,
+                "audiences": audience_names(module_audience_ids),
                 "description": challenge.get("description") or "",
                 "value": challenge_value[challenge["id"]],
                 "solves": challenge_solves[challenge["id"]],
@@ -304,6 +358,10 @@ def main():
 
         team_names_by_public_id = {team_public_id[key]: value for key, value in team_names.items()}
         user_names_by_public_id = {user_public_id[key]: value for key, value in user_names.items()}
+        audience_ids_by_public_member = {
+            member["id"]: member["audienceIds"]
+            for member in public_members
+        }
         challenge_names_by_public_id = {
             challenge_public_id[row["id"]]: row.get("name") or "Untitled job"
             for row in visible_challenges
@@ -313,13 +371,47 @@ def main():
             event["team"] = team_names_by_public_id[event.pop("teamId")]
             member_id = event.pop("memberId")
             event["member"] = user_names_by_public_id.get(member_id)
+            event["audienceIds"] = audience_ids_by_public_member.get(member_id, [])
             event["challenge"] = challenge_names_by_public_id[event.pop("challengeId")]
 
+        member_standings = [
+            {
+                "id": member["id"],
+                "name": member["name"],
+                "score": member["score"],
+                "solves": member["solves"],
+                "teamId": member["teamId"],
+                "team": member["team"],
+                "audienceIds": member["audienceIds"],
+                "rank": rank,
+            }
+            for rank, member in enumerate(
+                sorted(public_members, key=lambda row: (-row["score"], row["name"])),
+                1,
+            )
+        ]
         snapshot = {
             "ctfName": str(config.get("ctf_name") or "CTUC CTF"),
             "ctfVersion": str(config.get("ctf_version") or ""),
             "start": config.get("start") or "",
             "end": config.get("end") or "",
+            "brackets": [
+                {"id": row["id"], "name": row["name"], "type": row["type"]}
+                for row in sorted(brackets_by_id.values(), key=lambda row: row["id"])
+            ],
+            "audiences": [
+                {"id": row["id"], "name": row["name"]}
+                for row in sorted(audiences_by_id.values(), key=lambda row: row["id"])
+            ],
+            "modules": [
+                {
+                    "id": row["id"],
+                    "name": row["name"],
+                    "audienceIds": sorted(module_audiences[row["id"]]),
+                    "audiences": audience_names(module_audiences[row["id"]]),
+                }
+                for row in sorted(modules_by_id.values(), key=lambda row: row["id"])
+            ],
             "stats": {
                 "challenges": len(challenges),
                 "categories": len(category_names),
@@ -331,6 +423,7 @@ def main():
             },
             "scoreNote": "Final scores use the challenge values and team awards stored in the CTFd export.",
             "standings": standings,
+            "memberStandings": member_standings,
             "teams": teams,
             "members": public_members,
             "challenges": challenges,

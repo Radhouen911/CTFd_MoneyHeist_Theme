@@ -16,4 +16,4 @@ python archive\build_site.py
 
 The public snapshot omits hidden/banned teams, hidden member profiles, admin accounts, hidden challenges, flags, credentials, and activity telemetry. Names are replaced with archive aliases. Only handouts attached to visible challenges are copied into `archive/downloads/`.
 
-The archive has no logins, submissions, or live scoring.
+The scoreboard switches between teams and members. Team brackets and member audiences filter those standings and directories; challenge modules filter the jobs list. The archive has no logins, submissions, or live scoring.

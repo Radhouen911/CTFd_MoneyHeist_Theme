@@ -121,8 +121,8 @@
      ====================================================================== */
   function challengesPage() {
     const stage = $("#stage"), wheel = $("#wheel"), items = $("#items"), rim = $("#rim"), focus = $("#focus"), sstate = $("#stage-state");
-    const rail = $("#districts"), cons = $("#console"), veil = $("#veil");
-    const S = { list: [], view: [], cat: "ALL", open: null, opener: null, q: "", hide: false };
+    const rail = $("#districts"), moduleRail = $("#archive-modules"), cons = $("#console"), veil = $("#veil");
+    const S = { list: [], view: [], cat: "ALL", module: null, open: null, opener: null, q: "", hide: false };
     const $q = $("#q"), $hide = $("#hide-solved"), $count = $("#count"), $spin = $("#spin"), listEl = $("#list");
     const store = window.DCFX?.store;
     const sfx = (nm) => window.DCFX?.play(nm);
@@ -173,11 +173,27 @@
             <span class="bar"><i style="--p:${set.length ? solved / set.length : 0}"></i></span></button>`;
         }).join("");
 
+      if (moduleRail && D.archive === "true") {
+        const modules = [...new Map(S.list.filter((challenge) => challenge.module_id != null)
+          .map((challenge) => [challenge.module_id, challenge.module_name])).entries()]
+          .map(([id, name]) => ({ id: Number(id), name }))
+          .sort((a, b) => a.id - b.id);
+        const unassigned = S.list.filter((challenge) => challenge.module_id == null).length;
+        const moduleTab = (id, name, count) => `<button class="district" type="button" aria-pressed="${S.module === id}" data-module="${id ?? ""}">
+          <span>${esc(name)}</span><span class="num">${pad(count)}</span></button>`;
+        moduleRail.innerHTML = moduleTab(null, "All modules", S.list.length) +
+          modules.map((module) => moduleTab(module.id, module.name, S.list.filter((challenge) => challenge.module_id === module.id).length)).join("") +
+          (unassigned ? moduleTab("unassigned", "Unassigned", unassigned) : "");
+        moduleRail.hidden = false;
+      }
+
       const q = S.q.trim().toLowerCase();
       const prev = keepId ?? S.view[W.active]?.id;
       S.view = S.list.filter((c) =>
         (S.cat === "ALL" || c.category === S.cat) && !(S.hide && c.solved_by_me) &&
+        (S.module === null || (S.module === "unassigned" ? c.module_id == null : c.module_id === S.module)) &&
         (!q || c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q) ||
+          (c.module_name || "").toLowerCase().includes(q) ||
           (c.tags || []).some((t) => String(t.value).toLowerCase().includes(q))));
       if ($count) $count.textContent = `${S.view.length} / ${S.list.length} jobs`;
       const vals = S.list.map((c) => c.value).sort((a, b) => b - a);
@@ -354,6 +370,7 @@
     function paintFocus() {
       const c = S.view[W.active]; if (!c) { focus.innerHTML = ""; return; }
       const tags = (c.tags || []).slice(0, 4).map((t) => /^(easy|medium|hard|insane)$/i.test(String(t.value).trim()) ? `<span class="pill ${String(t.value).trim().toLowerCase()}">${esc(t.value)}</span>` : `<span>${esc(t.value)}</span>`).join("");
+      const moduleTag = c.module_name ? `<span class="pill">${esc(c.module_name)}</span>` : "";
       focus.classList.toggle("solved", !!c.solved_by_me);
       focus.classList.toggle("long", c.name.length > 22 && c.name.length <= 40);
       focus.classList.toggle("xlong", c.name.length > 40);
@@ -362,7 +379,7 @@
         <h2 class="focus-n">${esc(c.name)}</h2>
         <div class="focus-v"><b class="num">${c.value}</b><span>pts</span></div>
         <div class="focus-m"><span><b class="num">${c.solves ?? 0}</b> solved</span>${c.solved_by_me ? '<span class="ok">cracked</span>' : "<span>sealed</span>"}</div>
-        ${tags ? `<div class="focus-t">${tags}</div>` : ""}
+        ${tags || moduleTag ? `<div class="focus-t">${moduleTag}${tags}</div>` : ""}
         <button class="btn" type="button" data-open="${c.id}">Open job <span class="arrow">&rarr;</span></button>`;
       focus.classList.remove("swap"); void focus.offsetWidth; focus.classList.add("swap");
     }
@@ -648,6 +665,12 @@
     rail.addEventListener("click", (e) => {
       const b = e.target.closest(".district"); if (!b) return;
       S.cat = b.dataset.cat; render(); sfx("click");
+    });
+    moduleRail?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-module]"); if (!b) return;
+      const value = b.dataset.module;
+      S.module = value === "" ? null : value === "unassigned" ? value : Number(value);
+      render(); sfx("click");
     });
     sstate.addEventListener("click", (e) => { if (e.target.closest("#retry")) load(); });
     cons.addEventListener("click", (e) => {

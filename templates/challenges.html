@@ -21,6 +21,7 @@
     <button class="btn spin" id="spin" type="button">Pick a bolt</button>
     <span class="count num" id="count" aria-live="polite"></span>
   </div>
+  {% if archive %}<nav class="districts archive-modules" id="archive-modules" aria-label="Filter jobs by module" hidden></nav>{% endif %}
   <nav class="districts" id="districts" aria-label="Floors"></nav>
   <div class="stage view-list" id="stage">
     <div class="wheel" id="wheel" tabindex="0" aria-label="Job wheel. Arrow keys rotate, Enter opens.">
